@@ -1,0 +1,16 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+<<<<<<< HEAD
+    @apply bg-white text-brand;
+=======
+    @apply bg-gray-50 text-gray-900;
+>>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
+  }
+}
