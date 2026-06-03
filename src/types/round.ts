@@ -21,7 +21,6 @@ export type RoundType =
 
 export type RoundStatus = 'pending' | 'active' | 'completed'
 
-<<<<<<< HEAD
 export type MatchType = 'STROKE' | 'NASSAU' | 'MATCH_PLAY' | 'HIGH_LOW' | 'BEST_BALL'
 
 /** How teams are structured in a match.
@@ -51,8 +50,6 @@ export interface Match {
   foursomes?: Foursome[]
 }
 
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 export interface Team {
   teamA: [string, string]
   teamB: [string, string]
@@ -74,12 +71,9 @@ export interface Round {
   courseName: string
   teeId: string
   teeName: string
-<<<<<<< HEAD
   teeYardage?: number
   teeRating?: number
   teeSlope?: number
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   date: Timestamp
   scoringFormat: ScoringFormat
   roundType: RoundType
@@ -94,11 +88,8 @@ export interface Round {
   simpleGrossScore?: number
   /** Optional wager amount per person in dollars. 0 or undefined means no wager. */
   wager?: number
-<<<<<<< HEAD
   /** Optional match/game configuration layered on top of the round's scores. */
   match?: Match
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   /** @deprecated moved to Group */
   golferIds?: string[]
   /** @deprecated moved to Group */
@@ -112,10 +103,7 @@ export interface RoundFormData {
   courseId: string
   teeId: string
   date: string
-<<<<<<< HEAD
   time?: string
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   scoringFormat: ScoringFormat
   roundType: RoundType
   isPrivate: boolean

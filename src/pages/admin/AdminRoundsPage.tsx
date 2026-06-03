@@ -23,11 +23,7 @@ export function AdminRoundsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-<<<<<<< HEAD
         <h2 className="text-xl font-bold text-brand">Admin Rounds</h2>
-=======
-        <h2 className="text-xl font-bold text-white">Admin Rounds</h2>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
         <Button variant="primary" size="sm" onClick={() => navigate('/admin')}>Back</Button>
       </div>
 
@@ -55,11 +51,7 @@ export function AdminRoundsPage() {
         <div className="flex justify-center py-12"><Spinner /></div>
       ) : rounds.length === 0 ? (
         <Card className="p-6 text-center">
-<<<<<<< HEAD
           <p className="text-muted">No active or pending rounds.</p>
-=======
-          <p className="text-gray-400">No active or pending rounds.</p>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
         </Card>
       ) : (
         <div className="flex flex-col gap-3">

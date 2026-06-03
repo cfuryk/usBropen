@@ -1,7 +1,6 @@
 import { Timestamp } from 'firebase/firestore'
 
 export type SideBetType =
-<<<<<<< HEAD
   | 'STROKE_GROSS'
   | 'STROKE_NET'
   | 'NASSAU_GROSS'
@@ -80,33 +79,15 @@ export interface MatchPlayers {
   scoring: 'gross' | 'net'
 }
 
-=======
-  | 'CHALLENGE_GROSS'
-  | 'CHALLENGE_NET'
-  | 'CHALLENGE_TEAM_GROSS'
-  | 'CHALLENGE_TEAM_NET'
-  | 'NASSAU_GROSS'
-  | 'NASSAU_NET'
-  | 'SKINS'
-
-export type SideBetStatus = 'pending' | 'active' | 'settled' | 'cancelled'
-
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 export interface SideBet {
   sideBetId: string
   roundId: string
   type: SideBetType
   status: SideBetStatus
-<<<<<<< HEAD
-=======
-  /** true = any round member can join freely; false = invite only */
-  isPublic: boolean
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   wagerPerPerson: number
   createdBy: string
   /** Confirmed participants — creator always included */
   participantIds: string[]
-<<<<<<< HEAD
   /** Invited but not yet responded */
   invitedIds: string[]
   /** Declined invitees */
@@ -129,14 +110,6 @@ export interface SideBet {
   skinsResult?: SkinsResult
   /** Match Play only */
   matchPlayers?: MatchPlayers
-=======
-  /** Invited but not yet responded (private bets) */
-  invitedIds: string[]
-  /** Declined invitees */
-  declinedIds: string[]
-  /** UIDs of lowest scorers once settled (multiple on tie) */
-  winnersIds: string[] | null
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   settledAt: Timestamp | null
   createdAt: Timestamp
   updatedAt: Timestamp

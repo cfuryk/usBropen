@@ -10,13 +10,10 @@ export type {
   Round,
   RoundFormData,
   ActiveRoundContext,
-<<<<<<< HEAD
   MatchType,
   TeamFormat,
   Match,
   Foursome,
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 } from './round'
 export type {
   GolfEvent,
@@ -32,12 +29,5 @@ export type {
   ActiveGroupContext,
 } from './group'
 export type { GolferScore, ScoreSource } from './golferScore'
-<<<<<<< HEAD
 export type { SideBet, SideBetType, SideBetStatus, HammerFormat, HammerFirstRule, HammerHoleResult, HammerConfig, HammerResult, SkinsHoleResult, SkinsResult, MatchFormat, MatchPlayers } from './sideBet'
 export type { RoundMessage, AlertType } from './message'
-=======
-export type { Invite, InviteTargetType } from './invite'
-export type { SideBet, SideBetType, SideBetStatus } from './sideBet'
-export type { Notification, NotificationType } from './notification'
-export type { RoundMessage } from './message'
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df

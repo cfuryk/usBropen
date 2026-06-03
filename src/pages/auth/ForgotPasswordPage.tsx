@@ -25,15 +25,9 @@ export function ForgotPasswordPage() {
   }
 
   return (
-<<<<<<< HEAD
     <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <h1 className="text-3xl font-black text-brand text-center mb-8">Reset Password</h1>
-=======
-    <div className="min-h-screen bg-gray-900 flex flex-col items-center justify-center px-4">
-      <div className="w-full max-w-sm">
-        <h1 className="text-3xl font-black text-white text-center mb-8">Reset Password</h1>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 
         {sent ? (
           <Alert message="Check your email for a password reset link." type="success" />
@@ -47,13 +41,8 @@ export function ForgotPasswordPage() {
           </form>
         )}
 
-<<<<<<< HEAD
         <p className="mt-6 text-center text-sm text-muted">
           <Link to="/login" className="text-brand hover:text-brand/70">
-=======
-        <p className="mt-6 text-center text-sm text-gray-500">
-          <Link to="/login" className="text-green-400 hover:text-green-300">
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
             Back to Sign In
           </Link>
         </p>

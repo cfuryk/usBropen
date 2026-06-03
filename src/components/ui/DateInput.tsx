@@ -55,11 +55,7 @@ export function DateInput({ label, error, value = '', onChange, minToday = false
 
   return (
     <div className="flex flex-col gap-1">
-<<<<<<< HEAD
       {label && <label className="text-sm font-medium text-brand">{label}</label>}
-=======
-      {label && <label className="text-sm font-medium text-gray-300">{label}</label>}
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
       <div className="flex gap-2">
         <SelectField
           options={monthOptions}
@@ -83,11 +79,7 @@ export function DateInput({ label, error, value = '', onChange, minToday = false
           className="w-28"
         />
       </div>
-<<<<<<< HEAD
       {error && <p className="text-xs text-danger">{error}</p>}
-=======
-      {error && <p className="text-xs text-red-400">{error}</p>}
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
     </div>
   )
 }

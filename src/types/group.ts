@@ -9,16 +9,11 @@ export interface Group {
   roundId: string
   name: string | null
   golferIds: string[]
-<<<<<<< HEAD
   golferNames: Record<string, string>
   teams: { teamA: string[]; teamB: string[] } | null
   groupAdminId?: string
   /** uid of the player currently holding the scorecard editing lock (scramble only) */
   scorecardLockedBy?: string | null
-=======
-  teams: { teamA: string[]; teamB: string[] } | null
-  groupAdminId?: string
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   status: GroupStatus
   createdAt: Timestamp
   updatedAt: Timestamp

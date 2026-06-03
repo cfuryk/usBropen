@@ -6,25 +6,17 @@ import { useSideBets } from '@/hooks/useSideBets'
 import { scoreService } from '@/services/scoreService'
 import { userService } from '@/services/userService'
 import { sideBetService } from '@/services/sideBetService'
-<<<<<<< HEAD
 import { nassauSegmentStatus, computeMatchScore } from '@/lib/scoring'
 import { Spinner } from '@/components/ui'
-=======
-import { Spinner, Badge } from '@/components/ui'
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 import { BET_TYPE_LABELS } from '@/pages/SideBetsPage'
 import type { Score, SideBet, SideBetType } from '@/types'
 
 function isNetType(type: SideBetType) {
-<<<<<<< HEAD
   return type === 'STROKE_NET' || type === 'NASSAU_NET' || type === 'MATCH_NET' || type === 'SKINS_NET'
 }
 
 function isNassauType(type: SideBetType) {
   return type === 'NASSAU_GROSS' || type === 'NASSAU_NET'
-=======
-  return type === 'CHALLENGE_NET' || type === 'CHALLENGE_TEAM_NET'
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 }
 
 export function SideBetDetailPage() {
@@ -51,7 +43,6 @@ export function SideBetDetailPage() {
 
   const [scores, setScores] = useState<Record<string, Score>>({})
   const [names, setNames] = useState<Record<string, string>>({})
-<<<<<<< HEAD
   const [namesLoaded, setNamesLoaded] = useState(false)
   const [actionError, setActionError] = useState('')
   const [inviteIds, setInviteIds] = useState<string[]>([])
@@ -71,33 +62,14 @@ export function SideBetDetailPage() {
     ])]
     Promise.all(
       allIds.map((uid) => userService.getProfile(uid).then((p) => ({ uid, name: p?.displayName ?? uid })))
-=======
-  const [actionError, setActionError] = useState('')
-
-  const bet = sideBets.find((b) => b.sideBetId === sideBetId)
-  const allRelevantIds = bet
-    ? [...new Set([...bet.participantIds, ...bet.invitedIds])]
-    : []
-
-  useEffect(() => {
-    if (allRelevantIds.length === 0) return
-    Promise.all(
-      allRelevantIds.map((uid) => userService.getProfile(uid).then((p) => ({ uid, name: p?.displayName ?? uid })))
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
     ).then((results) => {
       const map: Record<string, string> = {}
       for (const { uid, name } of results) map[uid] = name
       setNames(map)
-<<<<<<< HEAD
       setNamesLoaded(true)
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bet?.sideBetId, round?.roundId])
-=======
-    })
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bet?.sideBetId])
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 
   useEffect(() => {
     if (!round || !bet || bet.participantIds.length === 0) return
@@ -122,11 +94,7 @@ export function SideBetDetailPage() {
     if (!bet) return
     setActionError('')
     try {
-<<<<<<< HEAD
       await sideBetService.acceptInvite(roundId!, bet.sideBetId, uid)
-=======
-      await sideBetService.acceptInvite(roundId!, bet.sideBetId, uid, bet.createdBy, bet.type)
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
     } catch {
       setActionError('Failed to accept invite.')
     }
@@ -142,7 +110,6 @@ export function SideBetDetailPage() {
     }
   }
 
-<<<<<<< HEAD
   async function handleApproveRequest(requestUid: string) {
     if (!bet) return
     setActionError('')
@@ -175,15 +142,6 @@ export function SideBetDetailPage() {
       setActionError('Failed to send invites.')
     } finally {
       setInviting(false)
-=======
-  async function handleJoin() {
-    if (!bet) return
-    setActionError('')
-    try {
-      await sideBetService.joinBet(roundId!, bet.sideBetId, uid, bet.participantIds, bet.type)
-    } catch {
-      setActionError('Failed to join bet.')
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
     }
   }
 
@@ -208,24 +166,15 @@ export function SideBetDetailPage() {
         <button
           type="button"
           onClick={handleBack}
-<<<<<<< HEAD
           className="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition-colors self-start"
         >
           {backLabel}
         </button>
         <p className="text-muted text-center py-8">Bet not found.</p>
-=======
-          className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition-colors self-start"
-        >
-          {backLabel}
-        </button>
-        <p className="text-gray-400 text-center py-8">Bet not found.</p>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
       </div>
     )
   }
 
-<<<<<<< HEAD
   if (!namesLoaded) {
     return <div className="flex justify-center py-12"><Spinner /></div>
   }
@@ -252,46 +201,18 @@ export function SideBetDetailPage() {
   const canDecline = isInvited && b.status === 'pending'
   const canCancel = b.createdBy === uid && b.status === 'pending'
   const pendingRequests = isParticipant ? (b.requestIds ?? []) : []
-=======
-  const b: SideBet = bet
-  const useNet = isNetType(b.type)
-  const roundIsActive = round?.status === 'active' || round?.status === 'completed'
-
-  const isInvited = b.invitedIds.includes(uid)
-  const isParticipant = b.participantIds.includes(uid)
-  const canAccept = isInvited && b.status === 'pending'
-  const canDecline = isInvited && b.status === 'pending'
-  const canJoin = b.isPublic && !isParticipant && !isInvited && b.status === 'pending' && !roundIsActive
-  const canCancel = b.createdBy === uid && b.status === 'pending'
-
-  const statusVariant = {
-    pending: 'yellow',
-    active: 'blue',
-    settled: 'blue',
-    cancelled: 'gray',
-  } as const
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 
   function getName(id: string) {
     return names[id] ?? id
   }
 
-<<<<<<< HEAD
   function getTotal(id: string): number | null {
     const sc = scores[id]
-=======
-  function getTotal(uid: string): number | null {
-    const sc = scores[uid]
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
     if (!sc || sc.scores.length === 0) return null
     if (useNet) return sc.scores.reduce((s, h) => s + h.netScore, 0)
     return sc.scores.reduce((s, h) => s + h.grossScore, 0)
   }
 
-<<<<<<< HEAD
-=======
-  // Ranked participants for standing (only those with scores)
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   const ranked = b.participantIds
     .map((id) => ({ id, total: getTotal(id), holes: scores[id]?.scores.length ?? 0 }))
     .sort((a, b) => {
@@ -305,26 +226,17 @@ export function SideBetDetailPage() {
 
   function standingBlock() {
     if (b.status === 'cancelled') {
-<<<<<<< HEAD
       return <p className="text-sm text-muted italic">This bet was cancelled.</p>
-=======
-      return <p className="text-sm text-gray-500 italic">This bet was cancelled.</p>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
     }
 
     if (b.status === 'pending') {
       if (b.invitedIds.length > 0) {
         return (
-<<<<<<< HEAD
           <p className="text-sm text-muted italic">
-=======
-          <p className="text-sm text-gray-400 italic">
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
             Waiting on: {b.invitedIds.map(getName).join(', ')}
           </p>
         )
       }
-<<<<<<< HEAD
       return <p className="text-sm text-muted italic">Bet is open — waiting for round to begin.</p>
     }
 
@@ -513,22 +425,12 @@ export function SideBetDetailPage() {
       const winners = b.winnersIds ?? []
       if (winners.length === 0) {
         return <p className="text-base font-semibold text-brand">Complete tie — no money changes hands</p>
-=======
-      return <p className="text-sm text-gray-400 italic">Bet is open — waiting for round to begin.</p>
-    }
-
-    if (b.status === 'settled') {
-      const winners = b.winnersIds ?? []
-      if (winners.length === 0) {
-        return <p className="text-base font-semibold text-gray-300">🤝 Complete tie — no money changes hands</p>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
       }
       const pot = b.participantIds.length * b.wagerPerPerson
       const eachWinnerCollects = pot / winners.length
       return (
         <div className="flex flex-col gap-2">
           <p className="text-base font-semibold text-blue-400">
-<<<<<<< HEAD
             {winners.map(getName).join(' & ')} won
           </p>
           <p className="text-sm text-muted">
@@ -540,25 +442,11 @@ export function SideBetDetailPage() {
           </p>
           <p className="text-sm text-muted">
             Each loser paid in <span className="text-brand font-medium">${b.wagerPerPerson.toFixed(2)}</span>
-=======
-            🏆 {winners.map(getName).join(' & ')} won
-          </p>
-          <p className="text-sm text-gray-400">
-            Pot: <span className="text-white font-medium">${pot.toFixed(2)}</span>
-            {' '}({b.participantIds.length} × ${b.wagerPerPerson.toFixed(2)})
-          </p>
-          <p className="text-sm text-gray-400">
-            Each winner collects <span className="text-white font-medium">${eachWinnerCollects.toFixed(2)}</span>
-          </p>
-          <p className="text-sm text-gray-400">
-            Each loser paid in <span className="text-white font-medium">${b.wagerPerPerson.toFixed(2)}</span>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
           </p>
         </div>
       )
     }
 
-<<<<<<< HEAD
     // Active Nassau — live segment standings
     if (isNassau) {
       const scoreMap = scores
@@ -610,11 +498,6 @@ export function SideBetDetailPage() {
     // Active stroke / match — live standing
     if (!leader || leader.total === null) {
       return <p className="text-sm text-muted italic">No scores yet</p>
-=======
-    // Active — live standing
-    if (!leader || leader.total === null) {
-      return <p className="text-sm text-gray-400 italic">No scores yet</p>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
     }
 
     return (
@@ -624,31 +507,18 @@ export function SideBetDetailPage() {
           const behind = r.total !== null && leader.total !== null ? r.total - leader.total : null
           return (
             <div key={r.id} className="flex items-center gap-2">
-<<<<<<< HEAD
               <span className="text-xs text-muted w-4">{r.total !== null ? i + 1 : '—'}</span>
               <span className={`text-sm font-medium ${isLeading ? 'text-blue-300' : 'text-brand'}`}>
                 {getName(r.id)}
               </span>
               {r.total !== null ? (
                 <span className="text-xs text-muted ml-auto">
-=======
-              <span className="text-xs text-gray-500 w-4">{r.total !== null ? i + 1 : '—'}</span>
-              <span className={`text-sm font-medium ${isLeading ? 'text-blue-300' : 'text-gray-300'}`}>
-                {getName(r.id)}
-              </span>
-              {r.total !== null ? (
-                <span className="text-xs text-gray-500 ml-auto">
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                   {r.total} {useNet ? 'net' : 'gross'}
                   {behind !== null && behind > 0 && ` (+${behind})`}
                   {' '}· {r.holes}/18
                 </span>
               ) : (
-<<<<<<< HEAD
                 <span className="text-xs text-muted ml-auto">No scores</span>
-=======
-                <span className="text-xs text-gray-600 ml-auto">No scores</span>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
               )}
             </div>
           )
@@ -657,7 +527,6 @@ export function SideBetDetailPage() {
     )
   }
 
-<<<<<<< HEAD
   const statusBadgeClass = {
     pending:   'bg-yellow-500/10 text-yellow-700 ring-1 ring-yellow-500/30',
     active:    'bg-blue-600/10 text-blue-600 ring-1 ring-blue-600/30',
@@ -665,8 +534,6 @@ export function SideBetDetailPage() {
     cancelled: 'bg-red-500/10 text-danger ring-1 ring-red-500/30',
   } as const
 
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   return (
     <div className="flex flex-col gap-4">
       {/* Header */}
@@ -674,7 +541,6 @@ export function SideBetDetailPage() {
         <button
           type="button"
           onClick={handleBack}
-<<<<<<< HEAD
           className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition-colors"
         >
           {backLabel}
@@ -789,34 +655,6 @@ export function SideBetDetailPage() {
       {!isHammer && !isSkins && !isMatch && (b.status === 'active' || b.status === 'settled') && (
         <div className="bg-card-bg border border-card-border rounded-xl p-4 flex flex-col gap-3">
           <h2 className="text-xs font-semibold text-muted uppercase tracking-wide">Scores</h2>
-=======
-          className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-base transition-colors"
-        >
-          {backLabel}
-        </button>
-        <div className="flex items-center gap-2">
-          {b.isPublic && (
-            <span className="px-1.5 py-0.5 rounded text-xs bg-blue-500/20 text-blue-400 border border-blue-500/30">
-              Public
-            </span>
-          )}
-          <Badge label={b.status} variant={statusVariant[b.status]} />
-        </div>
-      </div>
-
-      {/* Bet info */}
-      <div className="bg-gray-800 border border-gray-700 rounded-xl p-4 flex flex-col gap-1">
-        <p className="text-base font-semibold text-white">{BET_TYPE_LABELS[b.type]}</p>
-        <p className="text-sm text-gray-400">
-          ${b.wagerPerPerson.toFixed(2)} <span className="text-gray-500">/ person · everyone vs everyone</span>
-        </p>
-      </div>
-
-      {/* Scores */}
-      {(b.status === 'active' || b.status === 'settled') && (
-        <div className="bg-gray-800 border border-gray-700 rounded-xl p-4 flex flex-col gap-3">
-          <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Scores</h2>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
           <div className="flex flex-col">
             {ranked.map((r) => {
               const sc = scores[r.id]
@@ -826,7 +664,6 @@ export function SideBetDetailPage() {
               return (
                 <div
                   key={r.id}
-<<<<<<< HEAD
                   className="flex items-center justify-between py-2.5 border-b border-card-border last:border-0"
                 >
                   <div className="flex items-center gap-2">
@@ -835,46 +672,23 @@ export function SideBetDetailPage() {
                       {getName(r.id)}
                     </span>
                     <span className="text-xs text-muted">({r.holes}/18)</span>
-=======
-                  className="flex items-center justify-between py-2.5 border-b border-gray-700 last:border-0"
-                >
-                  <div className="flex items-center gap-2">
-                    {isWinner && <span className="text-xs">🏆</span>}
-                    <span className={`text-sm font-medium ${isWinner ? 'text-blue-300' : 'text-white'}`}>
-                      {getName(r.id)}
-                    </span>
-                    <span className="text-xs text-gray-500">({r.holes}/18)</span>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                   </div>
                   <div className="flex gap-4">
                     {r.holes > 0 ? (
                       <>
                         <div className="text-center">
-<<<<<<< HEAD
                           <p className="text-xs text-muted">Gross</p>
                           <p className={`text-sm font-bold ${isWinner && !useNet ? 'text-blue-300' : 'text-brand'}`}>{gross}</p>
                         </div>
                         {useNet && (
                           <div className="text-center">
                             <p className="text-xs text-muted">Net</p>
-=======
-                          <p className="text-xs text-gray-500">Gross</p>
-                          <p className={`text-sm font-bold ${isWinner && !useNet ? 'text-blue-300' : 'text-white'}`}>{gross}</p>
-                        </div>
-                        {useNet && (
-                          <div className="text-center">
-                            <p className="text-xs text-gray-500">Net</p>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                             <p className={`text-sm font-bold ${isWinner ? 'text-blue-300' : 'text-blue-400'}`}>{net}</p>
                           </div>
                         )}
                       </>
                     ) : (
-<<<<<<< HEAD
                       <span className="text-sm text-muted">No scores</span>
-=======
-                      <span className="text-sm text-gray-600">No scores</span>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                     )}
                   </div>
                 </div>
@@ -884,7 +698,6 @@ export function SideBetDetailPage() {
         </div>
       )}
 
-<<<<<<< HEAD
       {/* Hammer hole-by-hole breakdown */}
       {isHammer && b.hammerConfig && b.hammerConfig.holeResults.length > 0 && (
         <div className="bg-card-bg border border-card-border rounded-xl overflow-hidden">
@@ -1066,28 +879,12 @@ export function SideBetDetailPage() {
 
       {/* Actions */}
       {(canAccept || canDecline || canCancel) && (
-=======
-      {/* Standing */}
-      <div className="bg-gray-800 border border-gray-700 rounded-xl p-4 flex flex-col gap-2">
-        <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Standing</h2>
-        {standingBlock()}
-      </div>
-
-      {actionError && <p className="text-sm text-red-400">{actionError}</p>}
-
-      {/* Actions */}
-      {(canAccept || canDecline || canJoin || canCancel) && (
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
         <div className="flex gap-3">
           {canAccept && (
             <button
               type="button"
               onClick={handleAccept}
-<<<<<<< HEAD
               className="flex-1 h-9 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors"
-=======
-              className="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold transition-colors"
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
             >
               Accept Invite
             </button>
@@ -1096,36 +893,16 @@ export function SideBetDetailPage() {
             <button
               type="button"
               onClick={handleDecline}
-<<<<<<< HEAD
               className="flex-1 h-9 rounded-xl bg-danger hover:bg-danger-hover text-white text-sm font-semibold transition-colors"
-=======
-              className="flex-1 py-3 rounded-xl bg-gray-700 hover:bg-gray-600 text-gray-300 font-semibold transition-colors border border-gray-600"
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
             >
               Decline
             </button>
           )}
-<<<<<<< HEAD
-=======
-          {canJoin && (
-            <button
-              type="button"
-              onClick={handleJoin}
-              className="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold transition-colors"
-            >
-              Join Bet
-            </button>
-          )}
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
           {canCancel && (
             <button
               type="button"
               onClick={handleCancel}
-<<<<<<< HEAD
               className="flex-1 h-9 rounded-xl bg-danger hover:bg-danger-hover text-white text-sm font-semibold transition-colors"
-=======
-              className="flex-1 py-3 rounded-xl bg-gray-700 hover:bg-gray-600 text-gray-300 font-semibold transition-colors border border-gray-600"
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
             >
               Cancel Bet
             </button>

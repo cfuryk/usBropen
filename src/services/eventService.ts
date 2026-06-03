@@ -11,10 +11,7 @@ import {
   serverTimestamp,
   Timestamp,
   arrayUnion,
-<<<<<<< HEAD
   arrayRemove,
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 } from 'firebase/firestore'
 import { db } from '@/config/firebase'
 import type { GolfEvent, EventFormData, EventStatus } from '@/types'
@@ -88,7 +85,6 @@ export const eventService = {
       [`handicaps.${uid}`]: handicap,
       updatedAt: serverTimestamp(),
     })
-<<<<<<< HEAD
     // Cascade new member to all existing rounds in the event
     await this.cascadeMemberToRounds(eventId, [uid])
   },
@@ -123,8 +119,6 @@ export const eventService = {
       [`handicaps.${uid}`]: null,
       updatedAt: serverTimestamp(),
     })
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   },
 
   async updateParticipantHandicap(eventId: string, uid: string, handicap: number): Promise<void> {

@@ -1,39 +1,25 @@
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-<<<<<<< HEAD
 import { useNavigate, useSearchParams } from 'react-router-dom'
-=======
-import { useNavigate } from 'react-router-dom'
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 import { useAuth } from '@/hooks/useAuth'
 import { useCourses } from '@/hooks/useCourses'
 import { roundService } from '@/services/roundService'
 import { groupService } from '@/services/groupService'
-<<<<<<< HEAD
 import { eventService } from '@/services/eventService'
 import { roundFormSchema, RoundFormValues, MatchFormValues } from '@/schemas/roundSchemas'
 import { Input, Button, Alert, SelectField, Card, DateInput } from '@/components/ui'
 import { CourseSelector } from '@/components/course/CourseSelector'
 import { MatchForm } from '@/components/round/MatchForm'
-=======
-import { roundFormSchema, RoundFormValues } from '@/schemas/roundSchemas'
-import { Input, Button, Alert, SelectField, Card, DateInput } from '@/components/ui'
-import { CourseSelector } from '@/components/course/CourseSelector'
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 import { useState, useEffect } from 'react'
 
 export function CreateRoundPage() {
   const { currentUser, userProfile } = useAuth()
   const { courses } = useCourses()
   const navigate = useNavigate()
-<<<<<<< HEAD
   const [searchParams] = useSearchParams()
   const eventId = searchParams.get('eventId') ?? undefined
   const [error, setError] = useState('')
   const [match, setMatch] = useState<MatchFormValues | null>(null)
-=======
-  const [error, setError] = useState('')
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 
   const { register, handleSubmit, watch, control, setValue, formState: { errors, isSubmitting } } = useForm<RoundFormValues>({
     resolver: zodResolver(roundFormSchema),
@@ -42,15 +28,11 @@ export function CreateRoundPage() {
       roundType: 'STROKE_GROSS',
       isPrivate: false,
       date: new Date().toISOString().slice(0, 10),
-<<<<<<< HEAD
       time: '07:00',
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
     },
   })
 
   const selectedCourseId = watch('courseId')
-<<<<<<< HEAD
   const selectedCourse = courses.find((c) => c.courseId === selectedCourseId)
   const isScramble = watch('scoringFormat') === 'scramble'
   const watchedDate = watch('date')
@@ -70,10 +52,6 @@ export function CreateRoundPage() {
     ]
     return `Ex: ${options[Math.floor(Math.random() * options.length)]}`
   })()
-=======
-  const roundName = watch('name')
-  const selectedCourse = courses.find((c) => c.courseId === selectedCourseId)
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   const teeOptions = selectedCourse?.tees.map((t) => ({ value: t.teeId, label: t.name })) ?? []
 
   // Auto-fill round name from host name + course name whenever either changes,
@@ -82,13 +60,7 @@ export function CreateRoundPage() {
   useEffect(() => {
     if (!selectedCourse) return
     const generated = `${hostName} @ ${selectedCourse.name}`.trim()
-<<<<<<< HEAD
     setValue('name', generated, { shouldValidate: false })
-=======
-    if (!roundName || roundName === watch('name')) {
-      setValue('name', generated, { shouldValidate: false })
-    }
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCourseId, hostName])
 
@@ -103,7 +75,6 @@ export function CreateRoundPage() {
         currentUser.uid,
         course?.name ?? '',
         tee?.name ?? '',
-<<<<<<< HEAD
         eventId,
         match ?? undefined,
         tee?.yardage,
@@ -130,45 +101,24 @@ export function CreateRoundPage() {
       navigate(`/rounds/${roundId}`)
     } catch (e) {
       console.error('createRound error:', e)
-=======
-      )
-      const groupId = await groupService.createGroup(roundId, currentUser.uid)
-      navigate(`/rounds/${roundId}/groups/${groupId}`)
-    } catch {
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
       setError('Failed to create round. Please try again.')
     }
   }
 
   return (
     <div className="flex flex-col gap-4">
-<<<<<<< HEAD
       <h1 className="text-2xl font-bold text-brand">Start Round</h1>
-=======
-      <h1 className="text-2xl font-bold text-white">Start Round</h1>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 
       {error && <Alert message={error} />}
 
       <Card className="p-4">
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
-<<<<<<< HEAD
           <Input
               label="Round Name"
               {...register('name')}
               error={errors.name?.message}
               placeholder={namePlaceholder}
             />
-=======
-          {roundName && (
-            <Input
-              label="Round Name"
-              {...register('name')}
-              error={errors.name?.message}
-              placeholder="e.g. Saturday Morning"
-            />
-          )}
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 
           {/* Course */}
           <Controller
@@ -216,7 +166,6 @@ export function CreateRoundPage() {
             )}
           />
 
-<<<<<<< HEAD
           {isFuture && (
             <div className="flex flex-col gap-1">
               <label className="text-sm font-medium text-brand">Tee Time</label>
@@ -229,14 +178,10 @@ export function CreateRoundPage() {
           )}
 
           <label className="flex items-center gap-2 text-sm text-brand">
-=======
-          <label className="flex items-center gap-2 text-sm text-gray-300">
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
             <input type="checkbox" {...register('isPrivate')} className="rounded" />
             Private round (only visible to invited players)
           </label>
 
-<<<<<<< HEAD
           <label className="flex items-center gap-2 text-sm text-brand">
             <input
               type="checkbox"
@@ -258,8 +203,6 @@ export function CreateRoundPage() {
 
           {!isScramble && <MatchForm value={match} onChange={setMatch} />}
 
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
           <Button type="submit" loading={isSubmitting} className="w-full mt-2">
             Start Round
           </Button>

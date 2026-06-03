@@ -13,13 +13,8 @@
       "collectionGroup": "rounds",
       "queryScope": "COLLECTION",
       "fields": [
-<<<<<<< HEAD
         { "fieldPath": "status", "order": "ASCENDING" },
         { "fieldPath": "date", "order": "ASCENDING" }
-=======
-        { "fieldPath": "roundId", "order": "ASCENDING" },
-        { "fieldPath": "date", "order": "DESCENDING" }
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
       ]
     },
     {
@@ -28,11 +23,7 @@
       "fields": [
         { "fieldPath": "memberIds", "arrayConfig": "CONTAINS" },
         { "fieldPath": "status", "order": "ASCENDING" },
-<<<<<<< HEAD
         { "fieldPath": "date", "order": "ASCENDING" }
-=======
-        { "fieldPath": "date", "order": "DESCENDING" }
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
       ]
     },
     {
@@ -52,17 +43,6 @@
       ]
     },
     {
-<<<<<<< HEAD
-=======
-      "collectionGroup": "rounds",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "status", "order": "ASCENDING" },
-        { "fieldPath": "date", "order": "ASCENDING" }
-      ]
-    },
-    {
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
       "collectionGroup": "events",
       "queryScope": "COLLECTION",
       "fields": [
@@ -75,17 +55,6 @@
       "collectionGroup": "events",
       "queryScope": "COLLECTION",
       "fields": [
-<<<<<<< HEAD
-=======
-        { "fieldPath": "createdBy", "order": "ASCENDING" },
-        { "fieldPath": "date", "order": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "events",
-      "queryScope": "COLLECTION",
-      "fields": [
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
         { "fieldPath": "memberIds", "arrayConfig": "CONTAINS" },
         { "fieldPath": "date", "order": "DESCENDING" }
       ]
@@ -97,25 +66,6 @@
         { "fieldPath": "golferId", "order": "ASCENDING" },
         { "fieldPath": "date", "order": "DESCENDING" }
       ]
-<<<<<<< HEAD
-=======
-    },
-    {
-      "collectionGroup": "sideBets",
-      "queryScope": "COLLECTION_GROUP",
-      "fields": [
-        { "fieldPath": "participantIds", "arrayConfig": "CONTAINS" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "rounds",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "wager", "order": "ASCENDING" },
-        { "fieldPath": "date", "order": "DESCENDING" }
-      ]
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
     }
   ],
   "fieldOverrides": []

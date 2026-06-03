@@ -74,11 +74,7 @@ export function SimpleScorePage() {
 
   return (
     <div className="flex flex-col gap-4">
-<<<<<<< HEAD
       <h2 className="text-xl font-bold text-brand">Enter Score</h2>
-=======
-      <h2 className="text-xl font-bold text-white">Enter Score</h2>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
       <Card className="p-4">
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           {error && <Alert message={error} />}

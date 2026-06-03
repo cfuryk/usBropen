@@ -1,8 +1,4 @@
-<<<<<<< HEAD
 import type { HoleScore, Scorecard, Hole, Score } from '@/types'
-=======
-import type { HoleScore, Scorecard, Hole } from '@/types'
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 
 export function calculateNetScore(grossScore: number, strokes: number): number {
   return grossScore - strokes
@@ -32,7 +28,6 @@ export function calculateTotalVsPar(scores: HoleScore[], holes: Hole[]): number 
   }, 0)
 }
 
-<<<<<<< HEAD
 export interface LeaderboardEntry {
   score: Score
   vsPar: number | null
@@ -102,8 +97,6 @@ export function buildLeaderboard(scores: Score[], holes: Hole[], useNet = false)
   return entries
 }
 
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 export function calculateTotalNetVsPar(scores: HoleScore[], holes: Hole[]): number {
   return scores.reduce((sum, s) => {
     const hole = holes.find((h) => h.number === s.hole)
@@ -208,7 +201,6 @@ export function twoTeamAggregateScore(
 }
 
 /**
-<<<<<<< HEAD
  * Aggregate stroke match leaderboard for two teams.
  * Returns each team's total score and the running difference through holes played.
  * "up" means lower total (better in stroke play).
@@ -294,11 +286,6 @@ export function matchStatusLabel(aUp: number, holesPlayed: number, totalHoles: n
   return aUp > 0 ? `${absUp} Up` : `${absUp} Down`
 }
 
-=======
- * Aggregate best ball stroke score for one side of a Two Team Best Ball Stroke round.
- * For each group, finds the two players from each team and sums their best ball total.
- */
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 export function twoTeamBestBallAggregateScore(
   teamLetter: 'A' | 'B',
   teamAssignments: Record<string, 'A' | 'B'>,
@@ -317,7 +304,6 @@ export function twoTeamBestBallAggregateScore(
   }
   return total
 }
-<<<<<<< HEAD
 
 // ─── Match Play (side bet) helpers ────────────────────────────────────────────
 
@@ -455,5 +441,3 @@ export function nassauSegmentStatus(
   const leaders = scored.filter((uid) => playerScores[uid] === min)
   return { leaders, playerScores, complete }
 }
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df

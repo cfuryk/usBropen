@@ -7,11 +7,7 @@ import { roundService } from '@/services/roundService'
 import { groupService } from '@/services/groupService'
 import { getDocs, collection } from 'firebase/firestore'
 import { db } from '@/config/firebase'
-<<<<<<< HEAD
 import { Spinner, Toast } from '@/components/ui'
-=======
-import { Spinner } from '@/components/ui'
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 import type { UserProfile, Group } from '@/types'
 import type { Timestamp } from 'firebase/firestore'
 
@@ -22,10 +18,6 @@ export function InviteGolfersPage() {
 
   const targetType = searchParams.get('targetType') as 'round' | 'event' | null
   const targetId = searchParams.get('targetId') ?? ''
-<<<<<<< HEAD
-=======
-  const roundName = searchParams.get('roundName') ?? ''
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   const groupId = searchParams.get('groupId') ?? ''
 
   const [loadingUsers, setLoadingUsers] = useState(true)
@@ -35,10 +27,7 @@ export function InviteGolfersPage() {
   const [staged, setStaged] = useState<string[]>([])
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
-<<<<<<< HEAD
   const [toastVisible, setToastVisible] = useState(false)
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 
   const uid = currentUser!.uid
 
@@ -102,11 +91,7 @@ export function InviteGolfersPage() {
         for (const inviteeId of staged) {
           const slot = groups.find((g) => g._localCount < 4)
           if (slot) {
-<<<<<<< HEAD
             await groupService.addGolferToGroup(targetId, slot.groupId, inviteeId)
-=======
-            await groupService.addGolferToGroup(targetId, slot.groupId, inviteeId, roundName)
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
             slot._localCount += 1
           } else {
             const newGroupId = await groupService.createGroup(targetId, inviteeId)
@@ -116,10 +101,7 @@ export function InviteGolfersPage() {
               name: null,
               golferIds: [inviteeId],
               teams: null,
-<<<<<<< HEAD
               golferNames: {},
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
               status: 'pending',
               _localCount: 1,
               createdAt: null as unknown as Timestamp,
@@ -158,7 +140,6 @@ export function InviteGolfersPage() {
         <button
           type="button"
           onClick={handleBack}
-<<<<<<< HEAD
           className="h-9 px-3 rounded-xl bg-btn-secondary hover:bg-btn-secondary-hover text-brand text-sm font-semibold transition-colors"
         >
           Back
@@ -170,41 +151,19 @@ export function InviteGolfersPage() {
 
       {/* Search */}
       <div className="relative">
-=======
-          className="px-3 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-white text-sm font-semibold transition-colors"
-        >
-          ← Back
-        </button>
-        <h1 className="text-2xl font-bold text-white">Invite Golfers</h1>
-      </div>
-
-      {error && <p className="text-sm text-red-400">{error}</p>}
-
-      {/* Search */}
-      <div className="relative">
-        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">🔍</span>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
         <input
           type="text"
           placeholder="Search by name…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-<<<<<<< HEAD
           className="w-full bg-white border border-card-border rounded-xl px-4 py-3 text-sm text-brand placeholder-muted focus:outline-none focus:ring-2 focus:ring-brand"
-=======
-          className="w-full bg-gray-800 border border-gray-700 rounded-xl pl-9 pr-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
         />
       </div>
 
       {/* Staged chips */}
       {staged.length > 0 && (
         <div>
-<<<<<<< HEAD
           <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">
-=======
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
             Selected ({staged.length})
           </p>
           <div className="flex flex-wrap gap-2">
@@ -213,15 +172,9 @@ export function InviteGolfersPage() {
                 key={u.uid}
                 type="button"
                 onClick={() => toggleStage(u.uid)}
-<<<<<<< HEAD
                 className="flex items-center gap-1.5 bg-brand/10 border border-brand/30 text-brand rounded-full px-3 py-1 text-sm"
               >
                 {u.displayName} <span className="text-brand text-xs">✕</span>
-=======
-                className="flex items-center gap-1.5 bg-blue-600/20 border border-blue-500 text-blue-300 rounded-full px-3 py-1 text-sm"
-              >
-                {u.displayName} <span className="text-blue-400 text-xs">✕</span>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
               </button>
             ))}
           </div>
@@ -230,7 +183,6 @@ export function InviteGolfersPage() {
 
       {/* Available users */}
       <div>
-<<<<<<< HEAD
         <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">
           Available ({availableUsers.length})
         </p>
@@ -240,17 +192,6 @@ export function InviteGolfersPage() {
           </p>
         ) : (
           <div className="bg-card-bg border border-card-border rounded-xl divide-y divide-card-border">
-=======
-        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
-          Available ({availableUsers.length})
-        </p>
-        {availableUsers.length === 0 ? (
-          <p className="text-sm text-gray-500 text-center py-6">
-            {search ? 'No golfers match your search.' : 'No golfers to invite.'}
-          </p>
-        ) : (
-          <div className="bg-gray-800 border border-gray-700 rounded-xl divide-y divide-gray-700">
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
             {availableUsers.map((u) => {
               const isStaged = staged.includes(u.uid)
               const initials = u.displayName
@@ -266,7 +207,6 @@ export function InviteGolfersPage() {
                   type="button"
                   onClick={() => toggleStage(u.uid)}
                   className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
-<<<<<<< HEAD
                     isStaged ? 'bg-brand/10' : 'hover:bg-card-bg'
                   }`}
                 >
@@ -279,20 +219,6 @@ export function InviteGolfersPage() {
                       isStaged
                         ? 'bg-brand text-white'
                         : 'bg-card-bg text-muted border border-card-border'
-=======
-                    isStaged ? 'bg-blue-600/10' : 'hover:bg-gray-700'
-                  }`}
-                >
-                  <div className="w-9 h-9 rounded-full bg-green-600 flex items-center justify-center text-white font-bold text-sm shrink-0">
-                    {initials}
-                  </div>
-                  <span className="flex-1 text-sm text-white">{u.displayName}</span>
-                  <span
-                    className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${
-                      isStaged
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-gray-700 text-gray-400 border border-gray-600'
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                     }`}
                   >
                     {isStaged ? '✓' : '+'}
@@ -305,7 +231,6 @@ export function InviteGolfersPage() {
       </div>
 
       {/* Footer actions */}
-<<<<<<< HEAD
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-card-border px-4 py-3 flex flex-col gap-2 max-w-lg mx-auto">
         <div className="flex items-center gap-3">
           <p className="text-xs text-muted">Can't find a golfer?</p>
@@ -347,28 +272,6 @@ export function InviteGolfersPage() {
         </div>
       </div>
       {toastVisible && <Toast message="Link copied!" onDone={() => setToastVisible(false)} />}
-=======
-      <div className="fixed bottom-0 left-0 right-0 bg-gray-900 border-t border-gray-800 px-4 py-3 flex gap-3 max-w-lg mx-auto">
-        <button
-          type="button"
-          onClick={handleBack}
-          className="flex-1 py-3 rounded-xl border border-gray-600 text-gray-300 font-semibold text-sm hover:bg-gray-800 transition-colors"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          onClick={handleConfirm}
-          disabled={staged.length === 0 || submitting}
-          className="flex-1 py-3 rounded-xl bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white font-semibold text-sm transition-colors flex items-center justify-center gap-2"
-        >
-          {submitting && <Spinner size="sm" />}
-          {submitting
-            ? 'Adding…'
-            : `Add ${staged.length > 0 ? staged.length : ''} Golfer${staged.length !== 1 ? 's' : ''}`}
-        </button>
-      </div>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
     </div>
   )
 }

@@ -16,7 +16,6 @@
         "destination": "/index.html"
       }
     ]
-<<<<<<< HEAD
   },
   "functions": [
     {
@@ -35,7 +34,4 @@
       ]
     }
   ]
-=======
-  }
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 }

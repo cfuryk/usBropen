@@ -1,42 +1,25 @@
 import { useState, useEffect } from 'react'
-<<<<<<< HEAD
 import { useParams, useNavigate, Link } from 'react-router-dom'
-=======
-import { useParams, useNavigate } from 'react-router-dom'
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 import { useAuth } from '@/hooks/useAuth'
 import { userService } from '@/services/userService'
 import { useRound } from '@/hooks/useRound'
 import { useGroups } from '@/hooks/useGroup'
-<<<<<<< HEAD
 import { useSideBets } from '@/hooks/useSideBets'
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 import { groupService } from '@/services/groupService'
 import { roundService } from '@/services/roundService'
 import { scoreService } from '@/services/scoreService'
 import { golferScoreService } from '@/services/golferScoreService'
-<<<<<<< HEAD
 import { courseService } from '@/services/courseService'
 import { eventService } from '@/services/eventService'
 import { GroupCard } from '@/components/round/GroupCard'
 import { RoundCard } from '@/components/round/RoundCard'
 import { ManageGroupsModal } from '@/components/round/ManageGroupsModal'
-=======
-import { GroupCard } from '@/components/round/GroupCard'
-import { RoundCard } from '@/components/round/RoundCard'
-import { ManageGroupsModal } from '@/components/round/ManageGroupsModal'
-import { InviteModal } from '@/components/event/InviteModal'
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 import { Button, Spinner, Alert } from '@/components/ui'
 import {
     matchPlayPoints,
     twoTeamAggregateScore,
 } from '@/lib/scoring'
-<<<<<<< HEAD
 import { calculateCourseHandicap, applyHandicapPercent } from '@/lib/handicap'
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 import type { UserProfile, Score } from '@/types'
 
 export function RoundDetailPage() {
@@ -44,17 +27,13 @@ export function RoundDetailPage() {
     const { currentUser, userProfile } = useAuth()
     const { round, loading: roundLoading } = useRound(roundId!)
     const { groups, loading: groupsLoading } = useGroups(roundId!)
-<<<<<<< HEAD
     const { sideBets } = useSideBets(roundId!)
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
     const [joining, setJoining] = useState(false)
     const [joinPickerOpen, setJoinPickerOpen] = useState(false)
     const [confirmDelete, setConfirmDelete] = useState(false)
     const [deleting, setDeleting] = useState(false)
     const [managingGroups, setManagingGroups] = useState(false)
     const [error, setError] = useState('')
-<<<<<<< HEAD
     const [activating, setActivating] = useState(false)
     const [savingTeams, setSavingTeams] = useState(false)
     const [confirmForceComplete, setConfirmForceComplete] = useState(false)
@@ -63,12 +42,6 @@ export function RoundDetailPage() {
     const [eventHandicaps, setEventHandicaps] = useState<Record<string, number>>({})
     const [allScores, setAllScores] = useState<Score[]>([])
     const [computedCourseHandicaps, setComputedCourseHandicaps] = useState<Record<string, number>>({})
-=======
-    const [showInvite, setShowInvite] = useState(false)
-    const [savingTeams, setSavingTeams] = useState(false)
-    const [memberProfiles, setMemberProfiles] = useState<Record<string, UserProfile>>({})
-    const [allScores, setAllScores] = useState<Score[]>([])
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
     const navigate = useNavigate()
 
     useEffect(() => {
@@ -83,7 +56,6 @@ export function RoundDetailPage() {
     }, [round])
 
     useEffect(() => {
-<<<<<<< HEAD
         if (!round?.eventId) return
         eventService.getEvent(round.eventId).then((event) => {
             if (event?.handicaps) setEventHandicaps(event.handicaps)
@@ -92,15 +64,11 @@ export function RoundDetailPage() {
 
     useEffect(() => {
         if (!round || round.status === 'pending' || groups.length === 0) return
-=======
-        if (!round || round.status !== 'completed' || groups.length === 0) return
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
         Promise.all(
             groups.map((g) => scoreService.getAllScores(round.roundId, g.groupId))
         ).then((results) => setAllScores(results.flat()))
     }, [round, groups])
 
-<<<<<<< HEAD
     // For pending rounds (no Score docs yet), compute courseHandicap from profiles + tee data
     useEffect(() => {
         if (!round || round.match?.scoring !== 'NET' || round.memberIds.length === 0) return
@@ -130,8 +98,6 @@ export function RoundDetailPage() {
         compute()
     }, [round?.memberIds.join(','), round?.eventId, round?.courseId, round?.teeId, round?.match?.scoring])
 
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
     if (roundLoading || groupsLoading) {
         return (
             <div className="flex items-center justify-center pt-16">
@@ -153,7 +119,6 @@ export function RoundDetailPage() {
     const isCompleted = round.status === 'completed'
     const isStandalone = !round.eventId
     const isFull = isStandalone && (round.memberIds?.length ?? 0) >= 4
-<<<<<<< HEAD
     const allGroupsSigned = groups.length > 0 && groups.every((g) => g.status === 'signed')
     const canForceComplete = isStandalone && isCreator && (round.status === 'active' || (isCompleted && !allGroupsSigned))
 
@@ -162,11 +127,6 @@ export function RoundDetailPage() {
     const winnerSummary = isCompleted && allScores.length > 0 && isTeamOrMatchFormat
         ? computeWinner(round, groups, allScores)
         : null
-=======
-
-    // Compute winner summary for completed rounds
-    const winnerSummary = isCompleted && allScores.length > 0 ? computeWinner(round, groups, allScores) : null
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 
     async function handleJoin(targetGroupId?: string) {
         setJoining(true)
@@ -191,15 +151,9 @@ export function RoundDetailPage() {
         setDeleting(true)
         try {
             const memberIds = round!.memberIds ?? []
-<<<<<<< HEAD
             await golferScoreService.deleteScoresByRound(round!.roundId).catch(() => { /* best-effort */ })
             await roundService.deleteRound(round!.roundId)
             Promise.all(memberIds.map((id) => userService.recalculateHandicap(id))).catch(() => { /* best-effort */ })
-=======
-            await golferScoreService.deleteScoresByRound(round!.roundId)
-            await roundService.deleteRound(round!.roundId)
-            await Promise.all(memberIds.map((id) => userService.recalculateHandicap(id)))
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
             navigate('/')
         } catch {
             setError('Failed to delete round.')
@@ -221,7 +175,6 @@ export function RoundDetailPage() {
         setSavingTeams(false)
     }
 
-<<<<<<< HEAD
     async function handleActivate() {
         if (!round) return
         setActivating(true)
@@ -260,10 +213,6 @@ export function RoundDetailPage() {
                     Back to Event
                 </Link>
             )}
-=======
-    return (
-        <div className="flex flex-col gap-4">
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
             {/* Header */}
             <RoundCard
                 round={round}
@@ -278,22 +227,14 @@ export function RoundDetailPage() {
             {/* Two Team assignment — creator only, pending only */}
             {round.scoringFormat === 'two_team' && isCreator && round.status === 'pending' && round.memberIds?.length > 0 && (
                 <div>
-<<<<<<< HEAD
                     <h2 className="text-sm font-semibold text-muted uppercase tracking-wide mb-3">
                         Team Assignment
                     </h2>
                     <div className="bg-card-bg border border-card-border rounded-xl divide-y divide-card-border">
-=======
-                    <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">
-                        Team Assignment
-                    </h2>
-                    <div className="bg-gray-800 border border-gray-700 rounded-xl divide-y divide-gray-700">
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                         {round.memberIds.map((mid) => {
                             const side = round.teamAssignments?.[mid]
                             return (
                                 <div key={mid} className="flex items-center justify-between px-4 py-3">
-<<<<<<< HEAD
                                     <span className="text-sm text-brand">{memberProfiles[mid]?.displayName ?? '…'}</span>
                                     <button
                                         onClick={() => handleTeamToggle(mid)}
@@ -301,15 +242,6 @@ export function RoundDetailPage() {
                                         className={`w-8 h-8 rounded-lg text-sm font-bold border-2 transition-colors ${side === 'A' ? 'border-brand bg-brand/10 text-brand'
                                                 : side === 'B' ? 'border-blue-500 bg-blue-500/20 text-blue-400'
                                                     : 'border-card-border bg-card-bg text-muted'
-=======
-                                    <span className="text-sm text-white">{memberProfiles[mid]?.displayName ?? '…'}</span>
-                                    <button
-                                        onClick={() => handleTeamToggle(mid)}
-                                        disabled={savingTeams}
-                                        className={`w-8 h-8 rounded-lg text-sm font-bold border-2 transition-colors ${side === 'A' ? 'border-green-500 bg-green-500/20 text-green-400'
-                                                : side === 'B' ? 'border-blue-500 bg-blue-500/20 text-blue-400'
-                                                    : 'border-gray-600 bg-gray-700 text-gray-500'
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                                             }`}
                                     >
                                         {side ?? '—'}
@@ -318,11 +250,7 @@ export function RoundDetailPage() {
                             )
                         })}
                     </div>
-<<<<<<< HEAD
                     <p className="text-xs text-muted mt-2 text-center">Tap to cycle: unassigned → A → B</p>
-=======
-                    <p className="text-xs text-gray-500 mt-2 text-center">Tap to cycle: unassigned → A → B</p>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                 </div>
             )}
 
@@ -330,26 +258,16 @@ export function RoundDetailPage() {
             {isCompleted && !round.simpleGrossScore && (
                 <div className="flex flex-col gap-4">
                     {winnerSummary && (
-<<<<<<< HEAD
                         <div className="bg-card-bg border border-card-border rounded-xl px-4 py-3 flex flex-col gap-2">
                             <div className="flex items-center gap-3">
                                 <span className="text-xl">🏆</span>
                                 <div>
                                     <p className="text-xs text-muted uppercase tracking-wide font-semibold">Winner</p>
                                     <p className="text-brand font-semibold">{winnerSummary.label}</p>
-=======
-                        <div className="bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 flex flex-col gap-2">
-                            <div className="flex items-center gap-3">
-                                <span className="text-xl">🏆</span>
-                                <div>
-                                    <p className="text-xs text-gray-400 uppercase tracking-wide font-semibold">Winner</p>
-                                    <p className="text-white font-semibold">{winnerSummary.label}</p>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                                 </div>
                             </div>
                         </div>
                     )}
-<<<<<<< HEAD
                     <div className="flex gap-3">
                         <Button onClick={() => navigate(`/rounds/${round.roundId}/summary?from=round`)} className="flex-1">
                             Scores
@@ -436,28 +354,6 @@ export function RoundDetailPage() {
             <div>
                 <div className="flex items-center justify-between mb-3">
                     <h2 className="text-sm font-semibold text-muted uppercase tracking-wide">
-=======
-                    <Button onClick={() => navigate(`/rounds/${round.roundId}/summary?from=round`)}>
-                        Leaderboard & Scorecards
-                    </Button>
-                </div>
-            )}
-
-            {/* Resume Scorecard — active round, user has a group */}
-            {round.status === 'active' && userGroup && userGroup.status === 'active' && (
-                <Button
-                    onClick={() => navigate(`/rounds/${round.roundId}/groups/${userGroup.groupId}/scorecard`)}
-                    className="w-full"
-                >
-                    Resume Round
-                </Button>
-            )}
-
-            {/* Groups */}
-            <div>
-                <div className="flex items-center justify-between mb-3">
-                    <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide">
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                         Groups ({groups.length})
                     </h2>
                     {!isParticipant && round.status === 'pending' && !isFull && (
@@ -469,11 +365,7 @@ export function RoundDetailPage() {
                         </Button>
                     )}
                     {!isParticipant && round.status === 'pending' && isFull && (
-<<<<<<< HEAD
                         <span className="text-xs text-muted">Round full (4/4)</span>
-=======
-                        <span className="text-xs text-gray-500">Round full (4/4)</span>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                     )}
                     {isParticipant && !userGroup && round.status === 'pending' && (
                         <Button size="sm" loading={joining} onClick={() => {
@@ -486,17 +378,12 @@ export function RoundDetailPage() {
                 </div>
 
                 {groups.length === 0 ? (
-<<<<<<< HEAD
                     <p className="text-muted text-sm text-center py-6">
-=======
-                    <p className="text-gray-500 text-sm text-center py-6">
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                         No groups yet.{' '}
                         {round.status === 'pending' ? 'Be the first to join!' : ''}
                     </p>
                 ) : (
                     <div className="flex flex-col gap-3">
-<<<<<<< HEAD
                         {groups.map((g) => {
                             const scoreDocHandicaps = Object.fromEntries(
                                 allScores
@@ -518,16 +405,6 @@ export function RoundDetailPage() {
                                 />
                             )
                         })}
-=======
-                        {groups.map((g) => (
-                            <GroupCard
-                                key={g.groupId}
-                                group={g}
-                                roundId={round.roundId}
-                                currentUserId={uid}
-                            />
-                        ))}
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                     </div>
                 )}
             </div>
@@ -538,17 +415,10 @@ export function RoundDetailPage() {
                     <Button variant="secondary" onClick={() => navigate(`/rounds/${round.roundId}/edit`)}>
                         Edit Round
                     </Button>
-<<<<<<< HEAD
                     <Button variant="secondary" onClick={() => navigate(`/invite-golfers?targetType=round&targetId=${round.roundId}&roundName=${encodeURIComponent(round.name)}`)}>
                         Invite Golfers
                     </Button>
                     {groups.length > 1 && !round.match && (
-=======
-                    <Button onClick={() => setShowInvite(true)}>
-                        + Invite Golfers
-                    </Button>
-                    {groups.length > 1 && (
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                         <Button variant="secondary" onClick={() => setManagingGroups(true)}>
                             Manage Groups
                         </Button>
@@ -556,7 +426,6 @@ export function RoundDetailPage() {
                 </>
             )}
 
-<<<<<<< HEAD
             {/* Force complete — creator only, active or auto-closed standalone round with unsigned groups */}
             {canForceComplete && (
                 confirmForceComplete ? (
@@ -583,21 +452,11 @@ export function RoundDetailPage() {
                 confirmDelete ? (
                     <div className="flex flex-col gap-2 rounded-xl border border-red-200 bg-red-50 p-4">
                         <p className="text-sm text-danger text-center">Delete this round? This cannot be undone.</p>
-=======
-            {(canManage || isAdmin) && (
-                confirmDelete ? (
-                    <div className="flex flex-col gap-2 rounded-xl border border-red-800 bg-red-900/20 p-4">
-                        <p className="text-sm text-red-300 text-center">Delete this round? This cannot be undone.</p>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                         <div className="flex gap-2">
                             <Button size="sm" loading={deleting} onClick={handleDelete} className="flex-1 bg-red-600 hover:bg-red-700">
                                 Yes, delete
                             </Button>
-<<<<<<< HEAD
                             <Button size="sm" variant="primary" onClick={() => setConfirmDelete(false)} className="flex-1">
-=======
-                            <Button size="sm" variant="secondary" onClick={() => setConfirmDelete(false)} className="flex-1">
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                                 Cancel
                             </Button>
                         </div>
@@ -613,36 +472,19 @@ export function RoundDetailPage() {
                 )
             )}
 
-<<<<<<< HEAD
-=======
-            {showInvite && (
-                <InviteModal
-                    targetType="round"
-                    targetId={round.roundId}
-                    createdBy={uid}
-                    targetName={round.name}
-                    onClose={() => setShowInvite(false)}
-                />
-            )}
-
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
             {managingGroups && (
                 <ManageGroupsModal
                     roundId={round.roundId}
                     groups={groups}
                     onClose={() => setManagingGroups(false)}
-<<<<<<< HEAD
                     isScramble={round.scoringFormat === 'scramble'}
                     memberProfiles={memberProfiles}
                     eventHandicaps={Object.keys(eventHandicaps).length > 0 ? eventHandicaps : undefined}
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                 />
             )}
 
             {joinPickerOpen && (
                 <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 px-4 pb-4">
-<<<<<<< HEAD
                     <div className="w-full max-w-lg bg-white border border-card-border rounded-2xl flex flex-col">
                         <div className="flex items-center justify-between p-4 border-b border-card-border">
                             <h2 className="font-bold text-brand text-lg">Join a Group</h2>
@@ -650,15 +492,6 @@ export function RoundDetailPage() {
                                 type="button"
                                 onClick={() => setJoinPickerOpen(false)}
                                 className="text-muted hover:text-brand transition-colors text-2xl leading-none"
-=======
-                    <div className="w-full max-w-lg bg-gray-900 border border-gray-700 rounded-2xl flex flex-col">
-                        <div className="flex items-center justify-between p-4 border-b border-gray-700">
-                            <h2 className="font-bold text-white text-lg">Join a Group</h2>
-                            <button
-                                type="button"
-                                onClick={() => setJoinPickerOpen(false)}
-                                className="text-gray-400 hover:text-white transition-colors text-2xl leading-none"
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                             >
                                 ×
                             </button>
@@ -670,34 +503,20 @@ export function RoundDetailPage() {
                                     type="button"
                                     disabled={joining}
                                     onClick={() => handleJoin(g.groupId)}
-<<<<<<< HEAD
                                     className="w-full text-left bg-card-bg border border-card-border rounded-xl px-4 py-3 hover:border-brand/50 transition-colors"
                                 >
                                     <p className="text-brand font-semibold">{g.name ?? 'Group'}</p>
                                     <p className="text-xs text-muted mt-0.5">{g.golferIds.length} / 4 players</p>
-=======
-                                    className="w-full text-left bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 hover:border-green-500/50 transition-colors"
-                                >
-                                    <p className="text-white font-semibold">{g.name ?? 'Group'}</p>
-                                    <p className="text-xs text-gray-400 mt-0.5">{g.golferIds.length} / 4 players</p>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                                 </button>
                             ))}
                             <button
                                 type="button"
                                 disabled={joining}
                                 onClick={() => handleJoin()}
-<<<<<<< HEAD
                                 className="w-full text-left bg-card-bg border border-card-border rounded-xl px-4 py-3 hover:border-brand/50 transition-colors"
                             >
                                 <p className="text-brand font-semibold">+ Create New Group</p>
                                 <p className="text-xs text-muted mt-0.5">Start a new group by yourself</p>
-=======
-                                className="w-full text-left bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 hover:border-green-500/50 transition-colors"
-                            >
-                                <p className="text-white font-semibold">+ Create New Group</p>
-                                <p className="text-xs text-gray-400 mt-0.5">Start a new group by yourself</p>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                             </button>
                         </div>
                     </div>

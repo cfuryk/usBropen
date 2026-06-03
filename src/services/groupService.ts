@@ -10,7 +10,6 @@ import {
   writeBatch,
   arrayUnion,
   arrayRemove,
-<<<<<<< HEAD
   runTransaction,
 } from 'firebase/firestore'
 import { db } from '@/config/firebase'
@@ -22,19 +21,6 @@ import { roundService } from './roundService'
 import { calculateCourseHandicap, buildStrokeAllocation, applyHandicapPercent } from '@/lib/handicap'
 import { golferScoreService } from './golferScoreService'
 import { sideBetService } from './sideBetService'
-=======
-} from 'firebase/firestore'
-import { db } from '@/config/firebase'
-import type { Group, Score, GroupStatus } from '@/types'
-import { courseService } from './courseService'
-import { userService } from './userService'
-import { roundService } from './roundService'
-import { calculateCourseHandicap, buildStrokeAllocation } from '@/lib/handicap'
-import { golferScoreService } from './golferScoreService'
-import { sideBetService } from './sideBetService'
-import { notificationService } from './notificationService'
-
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 function groupsPath(roundId: string) {
   return collection(db, 'rounds', roundId, 'groups')
 }
@@ -47,18 +33,12 @@ export const groupService = {
   async createGroup(roundId: string, firstGolferId: string, name?: string): Promise<string> {
     const existingSnap = await getDocs(groupsPath(roundId))
     const autoName = name ?? `Group ${existingSnap.size + 1}`
-<<<<<<< HEAD
     const profile = await userService.getProfile(firstGolferId)
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
     const ref = await addDoc(groupsPath(roundId), {
       roundId,
       name: autoName,
       golferIds: [firstGolferId],
-<<<<<<< HEAD
       golferNames: { [firstGolferId]: profile?.displayName ?? firstGolferId },
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
       teams: null,
       groupAdminId: firstGolferId,
       status: 'pending' as GroupStatus,
@@ -75,19 +55,12 @@ export const groupService = {
     return ref.id
   },
 
-<<<<<<< HEAD
   async addGolferToGroup(roundId: string, groupId: string, golferId: string): Promise<void> {
     const profile = await userService.getProfile(golferId)
     const batch = writeBatch(db)
     batch.update(groupDocPath(roundId, groupId), {
       golferIds: arrayUnion(golferId),
       [`golferNames.${golferId}`]: profile?.displayName ?? golferId,
-=======
-  async addGolferToGroup(roundId: string, groupId: string, golferId: string, roundName?: string): Promise<void> {
-    const batch = writeBatch(db)
-    batch.update(groupDocPath(roundId, groupId), {
-      golferIds: arrayUnion(golferId),
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
       updatedAt: serverTimestamp(),
     })
     batch.update(doc(db, 'rounds', roundId), {
@@ -95,19 +68,8 @@ export const groupService = {
       updatedAt: serverTimestamp(),
     })
     await batch.commit()
-<<<<<<< HEAD
     // Track on user profile for My Rounds queries — best-effort, may fail if caller isn't the invitee
     userService.addParticipantRoundId(golferId, roundId).catch(() => { /* non-critical */ })
-=======
-    // Track on user profile for My Rounds queries
-    await userService.addParticipantRoundId(golferId, roundId)
-    void notificationService.createNotification(golferId, {
-      type: 'round_invite',
-      title: 'You were added to a round',
-      body: roundName ?? 'A round',
-      roundId,
-    })
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   },
 
   async getGroup(roundId: string, groupId: string): Promise<Group | null> {
@@ -140,7 +102,6 @@ export const groupService = {
     })
   },
 
-<<<<<<< HEAD
   /**
    * Distribute all memberIds of a round into groups of 4, creating new groups
    * as needed. The creator is placed in the first group (already created).
@@ -218,8 +179,6 @@ export const groupService = {
     await batch.commit()
   },
 
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   async moveGolfer(roundId: string, fromGroupId: string, toGroupId: string, golferId: string): Promise<void> {
     const batch = writeBatch(db)
     batch.update(groupDocPath(roundId, fromGroupId), {
@@ -233,7 +192,6 @@ export const groupService = {
     await batch.commit()
   },
 
-<<<<<<< HEAD
   async swapGolfers(
     roundId: string,
     golferA: { golferId: string; groupId: string },
@@ -263,8 +221,6 @@ export const groupService = {
     await batch.commit()
   },
 
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   async abandonGroup(roundId: string, groupId: string, golferId: string): Promise<void> {
     // Delete only this golfer's score doc and reset the group to pending
     const batch = writeBatch(db)
@@ -346,26 +302,19 @@ export const groupService = {
       void adminProfile
       batch.set(scoreRef, score)
     } else {
-<<<<<<< HEAD
       // Apply match handicap percentage if round has a NET match configured
       const handicapPercent = round.match?.scoring === 'NET'
         ? (round.match.handicapPercent ?? 80)
         : 100
 
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
       for (const golferId of group.golferIds) {
         const profile = await userService.getProfile(golferId)
         if (!profile) continue
         const handicapIndex = round.eventId
           ? (eventHandicaps[golferId] ?? 0)
           : (profile.teeSheetHandicap ?? 0)
-<<<<<<< HEAD
         const rawCourseHandicap = calculateCourseHandicap(handicapIndex, tee.slope, tee.rating, tee.par)
         const courseHandicap = applyHandicapPercent(rawCourseHandicap, handicapPercent)
-=======
-        const courseHandicap = calculateCourseHandicap(handicapIndex, tee.slope, tee.rating, tee.par)
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
         const strokeAllocation = buildStrokeAllocation(courseHandicap, tee.holes)
         const scoreRef = doc(db, 'rounds', roundId, 'groups', groupId, 'scores', golferId)
         const score: Omit<Score, 'updatedAt'> & { updatedAt: ReturnType<typeof serverTimestamp> } = {
@@ -464,11 +413,7 @@ export const groupService = {
                 })
                 break
               }
-<<<<<<< HEAD
               await userService.recalculateHandicap(uid)
-=======
-              userService.recalculateHandicap(uid)
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
             }
           }
         }
@@ -485,7 +430,6 @@ export const groupService = {
       }
     }
   },
-<<<<<<< HEAD
 
   /**
    * Replace all existing groups for a round with the foursomes defined in the
@@ -603,6 +547,4 @@ export const groupService = {
       // Best-effort — ignore errors on release
     }
   },
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 }

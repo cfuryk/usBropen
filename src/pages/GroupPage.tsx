@@ -1,11 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
-<<<<<<< HEAD
 import { useGroup } from '@/hooks/useGroup'
-=======
-import { useGroup, useGroups } from '@/hooks/useGroup'
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 import { useScores } from '@/hooks/useScore'
 import { useRound } from '@/hooks/useRound'
 import { useActiveRound } from '@/hooks/useActiveRound'
@@ -15,10 +11,7 @@ import { userService } from '@/services/userService'
 import { groupService } from '@/services/groupService'
 import { roundService } from '@/services/roundService'
 import { golferScoreService } from '@/services/golferScoreService'
-<<<<<<< HEAD
 import { eventService } from '@/services/eventService'
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 import { PlayerSlot } from '@/components/round/PlayerSlot'
 import { TeamAssignment } from '@/components/round/TeamAssignment'
 import type { UserProfile, Group } from '@/types'
@@ -29,21 +22,13 @@ export function GroupPage() {
     const { currentUser } = useAuth()
     const { round, loading: roundLoading } = useRound(roundId!)
     const { group, loading: groupLoading } = useGroup(roundId!, groupId!)
-<<<<<<< HEAD
-=======
-    const { groups: allGroups } = useGroups(roundId!)
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
     const { scores, loading: scoresLoading } = useScores(roundId!, groupId!)
     const { activeRound } = useActiveRound(currentUser?.uid)
     const navigate = useNavigate()
 
     const [profiles, setProfiles] = useState<Record<string, UserProfile>>({})
-<<<<<<< HEAD
     const [eventHandicaps, setEventHandicaps] = useState<Record<string, number> | null>(null)
     const [, setStarting] = useState(false)
-=======
-    const [starting, setStarting] = useState(false)
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
     const [savingTeams, setSavingTeams] = useState(false)
     const [error, setError] = useState('')
 
@@ -77,7 +62,6 @@ export function GroupPage() {
         })
     }, [group])
 
-<<<<<<< HEAD
     useEffect(() => {
         if (!round?.eventId) return
         eventService.getEvent(round.eventId).then((event) => {
@@ -97,8 +81,6 @@ export function GroupPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [round?.status, group?.status])
 
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
     if (roundLoading || groupLoading) {
         return (
             <div className="flex items-center justify-center pt-16">
@@ -113,61 +95,11 @@ export function GroupPage() {
     const isCreator = round.createdBy === uid
     const isInGroup = group.golferIds.includes(uid)
     const isBestBall = round.roundType === 'BEST_BALL_GROSS' || round.roundType === 'BEST_BALL_NET'
-<<<<<<< HEAD
     const isStandalone = !round.eventId
 
     const allHolesScored = !scoresLoading && scores.length > 0 && scores.every((s) => s.scores.length === 18)
     const canEdit = isCreator && group.status === 'pending'
 
-=======
-    const isScramble = round.scoringFormat === 'scramble'
-    const isStandalone = !round.eventId
-    const scrambleAdminId = group.groupAdminId ?? group.golferIds[0]
-
-    // Uneven group size warning for scramble
-    const unevenScrambleGroups = isScramble && allGroups.length > 1 &&
-        new Set(allGroups.map((g) => g.golferIds.length)).size > 1
-    const isTwoTeamBestBall = round.scoringFormat === 'two_team' && (
-        round.roundType === 'TWO_TEAM_BB_MATCH_GROSS' ||
-        round.roundType === 'TWO_TEAM_BB_MATCH_NET' ||
-        round.roundType === 'TWO_TEAM_BB_STROKE_GROSS' ||
-        round.roundType === 'TWO_TEAM_BB_STROKE_NET'
-    )
-    const allHolesScored = !scoresLoading && scores.length > 0 && scores.every((s) => s.scores.length === 18)
-    const canEdit = isCreator && group.status === 'pending'
-
-    // For individual best ball: group-level teams must be 2v2
-    const groupTeamsValid = !isBestBall || (
-        group.teams?.teamA.length === 2 && group.teams?.teamB.length === 2
-    )
-    // For two_team best ball: round-level teamAssignments must give exactly 2 A and 2 B in this group
-    const twoTeamGroupValid = !isTwoTeamBestBall || (() => {
-        const assignments = round.teamAssignments ?? {}
-        const groupA = group.golferIds.filter((id) => assignments[id] === 'A')
-        const groupB = group.golferIds.filter((id) => assignments[id] === 'B')
-        return groupA.length === 2 && groupB.length === 2
-    })()
-    const teamsValid = groupTeamsValid && twoTeamGroupValid
-
-    async function handleStart() {
-        // If there's another active round (not this one), show the conflict modal
-        if (activeRound && activeRound.roundId !== roundId) {
-            setShowConflict(true)
-            return
-        }
-        setStarting(true)
-        setError('')
-        try {
-            await groupService.startGroup(roundId!, groupId!)
-            navigate(`/rounds/${roundId}/groups/${groupId}/scorecard`)
-        } catch (e) {
-            setError((e as Error).message)
-        } finally {
-            setStarting(false)
-        }
-    }
-
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
     async function handleAbandonAndStart() {
         if (!activeRound) return
         setAbandoning(true)
@@ -248,7 +180,6 @@ export function GroupPage() {
     const statusVariant = { pending: 'gray', active: 'blue', completed: 'green', signed: 'green' } as const
     const statusLabel = { pending: 'Pending', active: 'Active', completed: 'Completed', signed: 'Signed' } as const
 
-<<<<<<< HEAD
     const isScramble = round.scoringFormat === 'scramble'
     const lockedByUid = group.scorecardLockedBy ?? null
     const lockedByName = lockedByUid
@@ -264,19 +195,6 @@ export function GroupPage() {
 
             {/* Header */}
             <div className="bg-card-bg border border-card-border rounded-xl p-4">
-=======
-    return (
-        <div className="flex flex-col gap-4">
-            {/* Back button — event rounds only */}
-            {!isStandalone && (
-                <Button onClick={() => navigate(`/rounds/${roundId}`)}>
-                    Back to Round
-                </Button>
-            )}
-
-            {/* Header */}
-            <div className="bg-gray-800 border border-gray-700 rounded-xl p-4">
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                 {!isStandalone && editing ? (
                     <div className="flex flex-col gap-3">
                         <Input
@@ -297,7 +215,6 @@ export function GroupPage() {
                 ) : (
                     <div className="flex items-stretch justify-between">
                         <div>
-<<<<<<< HEAD
                             <h1 className="text-xl font-bold text-brand">{isStandalone ? round.name : (group.name ?? 'Group')}</h1>
                             <p className="text-muted text-sm">{round.courseName}</p>
                         </div>
@@ -309,22 +226,11 @@ export function GroupPage() {
                             ) : (
                                 <Badge label={statusLabel[group.status]} variant={statusVariant[group.status]} />
                             )}
-=======
-                            <h1 className="text-xl font-bold text-white">{isStandalone ? round.name : (group.name ?? 'Group')}</h1>
-                            <p className="text-gray-400 text-sm">{round.courseName}</p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <Badge label={statusLabel[group.status]} variant={statusVariant[group.status]} />
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                             {!isStandalone && canEdit && (
                                 <button
                                     type="button"
                                     onClick={handleStartEdit}
-<<<<<<< HEAD
                                     className="text-muted hover:text-brand transition-colors px-2 py-1 self-stretch flex items-center"
-=======
-                                    className="text-gray-400 hover:text-white transition-colors px-2 py-1 self-stretch flex items-center"
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                                     aria-label="Edit group name"
                                 >
                                     <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
@@ -339,7 +245,6 @@ export function GroupPage() {
 
             {error && <Alert message={error} />}
 
-<<<<<<< HEAD
             {/* Scramble lock status — shown when another player is editing */}
             {isScramble && lockedByName && (
                 <div className="bg-card-bg border border-card-border rounded-xl px-4 py-3 flex items-center gap-3">
@@ -413,36 +318,6 @@ export function GroupPage() {
                         </div>
                     )
                 })()}
-=======
-            {/* Players */}
-            <div>
-                <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">Players</h2>
-                <div className="flex flex-col gap-2">
-                    {group.golferIds.map((gid) => {
-                        const sc = scores.find((s) => s.golferId === gid)
-                        const showScore = group.status !== 'pending' && sc
-                        return (
-                            <div key={gid} className="flex items-center gap-2">
-                                <div className="flex-1">
-                                    <PlayerSlot
-                                        golferId={gid}
-                                        isCreator={round.createdBy === gid}
-                                        fallbackName={sc?.golferName}
-                                        score={showScore ? (sc.totalGross ?? undefined) : undefined}
-                                        holesPlayed={showScore ? sc.scores.length : undefined}
-                                    />
-                                </div>
-                                {isScramble && gid === scrambleAdminId && (
-                                    <Badge label="Admin" variant="yellow" />
-                                )}
-                            </div>
-                        )
-                    })}
-                    {group.golferIds.length < 4 && group.status === 'pending' && (
-                        <PlayerSlot golferId={null} />
-                    )}
-                </div>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
             </div>
 
             {/* Team assignment (best-ball only, creator or in-group) */}
@@ -466,42 +341,13 @@ export function GroupPage() {
                 </Button>
             )}
 
-<<<<<<< HEAD
             {/* Go to Scorecard */}
-=======
-            {/* Start group button */}
-            {group.status === 'pending' && isCreator && isInGroup && (
-                <div className="flex flex-col gap-2">
-                    {unevenScrambleGroups && (
-                        <p className="text-xs text-center text-yellow-500">
-                            ⚠ Groups have uneven sizes. This is allowed but may affect fairness.
-                        </p>
-                    )}
-                    <Button loading={starting} onClick={handleStart} className="w-full" disabled={!teamsValid}>
-                        Start Round
-                    </Button>
-                    {!teamsValid && (
-                        <p className="text-xs text-center text-yellow-500">
-                            {isTwoTeamBestBall
-                                ? 'This group needs exactly 2 players from each team (A and B) before starting.'
-                                : 'Assign exactly 2 players to each team before starting.'}
-                        </p>
-                    )}
-                </div>
-            )}
-
-            {/* Resume button */}
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
             {group.status === 'active' && isInGroup && (
                 <Button
                     onClick={() => navigate(`/rounds/${roundId}/groups/${groupId}/scorecard`)}
                     className="w-full"
                 >
-<<<<<<< HEAD
                     Go to Scorecard
-=======
-                    Resume Round
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                 </Button>
             )}
 
@@ -517,11 +363,7 @@ export function GroupPage() {
 
             {/* Signed */}
             {group.status === 'signed' && (
-<<<<<<< HEAD
                 <div className="text-center text-brand font-semibold">
-=======
-                <div className="text-center text-green-400 font-semibold">
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                     All scores signed ✓
                 </div>
             )}
@@ -529,13 +371,8 @@ export function GroupPage() {
             {/* Delete group — event rounds only, creator, pending */}
             {!isStandalone && canEdit && (
                 confirmDeleteGroup ? (
-<<<<<<< HEAD
                     <div className="flex flex-col gap-2 rounded-xl border border-red-200 bg-red-50 p-4">
                         <p className="text-sm text-danger text-center">Delete this group? This cannot be undone.</p>
-=======
-                    <div className="flex flex-col gap-2 rounded-xl border border-red-800 bg-red-900/20 p-4">
-                        <p className="text-sm text-red-300 text-center">Delete this group? This cannot be undone.</p>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                         <div className="flex gap-2">
                             <Button
                                 size="sm"
@@ -547,11 +384,7 @@ export function GroupPage() {
                             </Button>
                             <Button
                                 size="sm"
-<<<<<<< HEAD
                                 variant="primary"
-=======
-                                variant="secondary"
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                                 onClick={() => setConfirmDeleteGroup(false)}
                                 className="flex-1"
                             >
@@ -573,13 +406,8 @@ export function GroupPage() {
             {/* Delete round — standalone rounds only, creator */}
             {isStandalone && isCreator && (
                 confirmDeleteRound ? (
-<<<<<<< HEAD
                     <div className="flex flex-col gap-2 rounded-xl border border-red-200 bg-red-50 p-4">
                         <p className="text-sm text-danger text-center">Delete this round? This cannot be undone.</p>
-=======
-                    <div className="flex flex-col gap-2 rounded-xl border border-red-800 bg-red-900/20 p-4">
-                        <p className="text-sm text-red-300 text-center">Delete this round? This cannot be undone.</p>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                         <div className="flex gap-2">
                             <Button
                                 size="sm"
@@ -591,11 +419,7 @@ export function GroupPage() {
                             </Button>
                             <Button
                                 size="sm"
-<<<<<<< HEAD
                                 variant="primary"
-=======
-                                variant="secondary"
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                                 onClick={() => setConfirmDeleteRound(false)}
                                 className="flex-1"
                             >
@@ -617,55 +441,33 @@ export function GroupPage() {
             {/* Active round conflict modal */}
             {showConflict && activeRound && (
                 <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4">
-<<<<<<< HEAD
                     <div className="w-full max-w-lg bg-card-bg rounded-xl overflow-hidden">
                         <div className="px-4 py-4 border-b border-card-border">
                             <h2 className="text-base font-semibold text-brand">Round Already In Progress</h2>
                             <p className="text-sm text-muted mt-1">
                                 You're currently playing <span className="text-brand font-medium">{activeRound.name}</span>. What would you like to do?
-=======
-                    <div className="w-full max-w-lg bg-gray-800 rounded-xl overflow-hidden">
-                        <div className="px-4 py-4 border-b border-gray-700">
-                            <h2 className="text-base font-semibold text-white">Round Already In Progress</h2>
-                            <p className="text-sm text-gray-400 mt-1">
-                                You're currently playing <span className="text-white font-medium">{activeRound.name}</span>. What would you like to do?
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                             </p>
                         </div>
                         <div className="flex flex-col gap-3 p-4">
                             <button
                                 type="button"
                                 onClick={() => { setShowConflict(false); navigate(`/rounds/${activeRound.roundId}`) }}
-<<<<<<< HEAD
                                 className="w-full h-9 rounded-xl bg-brand hover:bg-brand-hover text-white font-semibold transition-colors"
                             >
                                 Go Back &amp; Finish Active Round
-=======
-                                className="w-full py-3 rounded-xl bg-green-600 hover:bg-green-700 text-white font-semibold transition-colors"
-                            >
-                                Go Back & Finish Active Round
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                             </button>
                             <button
                                 type="button"
                                 disabled={abandoning}
                                 onClick={handleAbandonAndStart}
-<<<<<<< HEAD
                                 className="w-full h-9 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-semibold transition-colors"
-=======
-                                className="w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-semibold transition-colors"
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                             >
                                 {abandoning ? 'Starting...' : 'Abandon My Score & Start This Round'}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setShowConflict(false)}
-<<<<<<< HEAD
                                 className="w-full h-9 rounded-xl bg-card-bg hover:bg-card-bg text-brand font-semibold transition-colors"
-=======
-                                className="w-full py-3 rounded-xl bg-gray-700 hover:bg-gray-600 text-gray-300 font-semibold transition-colors"
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                             >
                                 Cancel
                             </button>

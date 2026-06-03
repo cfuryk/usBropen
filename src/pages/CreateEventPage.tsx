@@ -40,11 +40,7 @@ export function CreateEventPage() {
 
   return (
     <div className="flex flex-col gap-4">
-<<<<<<< HEAD
       <h1 className="text-2xl font-bold text-brand">Create Event</h1>
-=======
-      <h1 className="text-2xl font-bold text-white">Create Event</h1>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 
       {error && <Alert message={error} />}
 
@@ -64,11 +60,7 @@ export function CreateEventPage() {
               />
             )}
           />
-<<<<<<< HEAD
           <label className="flex items-center gap-2 text-sm text-brand">
-=======
-          <label className="flex items-center gap-2 text-sm text-gray-300">
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
             <input type="checkbox" {...register('isPrivate')} className="rounded" />
             Private event
           </label>

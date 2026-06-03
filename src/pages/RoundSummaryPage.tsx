@@ -15,13 +15,10 @@ import {
   matchPlayPoints,
   twoTeamAggregateScore,
   twoTeamBestBallAggregateScore,
-<<<<<<< HEAD
   buildLeaderboard,
   aggregateStrokeMatchStatus,
   bbMatchPlayHoleStatus,
   matchStatusLabel,
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 } from '@/lib/scoring'
 
 export function RoundSummaryPage() {
@@ -56,34 +53,17 @@ export function RoundSummaryPage() {
     return <div className="flex justify-center py-12"><Spinner /></div>
   }
 
-<<<<<<< HEAD
   const useNet = round.roundType.includes('NET') || round.match?.scoring === 'NET'
-=======
-  const useNet = round.roundType.includes('NET')
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   const scoringFormat = round.scoringFormat ?? 'individual'
 
   return (
     <div className="flex flex-col gap-4">
-<<<<<<< HEAD
-=======
-      <h1 className="text-2xl font-bold text-white">Leaderboard</h1>
-
-      {scoringFormat === 'two_team'
-        ? <TwoTeamLeaderboard round={round} groups={groups} allScores={allScores} tee={tee} useNet={useNet} roundId={roundId!} navigate={navigate} />
-        : scoringFormat === 'scramble'
-        ? <ScrambleLeaderboard groups={groups} allScores={allScores} tee={tee} roundId={roundId!} navigate={navigate} />
-        : <IndividualLeaderboard round={round} groups={groups} allScores={allScores} tee={tee} useNet={useNet} roundId={roundId!} navigate={navigate} />
-      }
-
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
       <button
         type="button"
         onClick={() => {
           if (from === 'scorecard' && groupId) navigate(`/rounds/${roundId}/groups/${groupId}/scorecard`)
           else navigate(`/rounds/${roundId}`)
         }}
-<<<<<<< HEAD
         className="flex items-center justify-center w-full bg-brand hover:bg-brand-hover text-white font-semibold h-9 rounded-xl transition-colors"
       >
         Back to Round
@@ -99,23 +79,13 @@ export function RoundSummaryPage() {
         ? <ScrambleLeaderboard groups={groups} allScores={allScores} tee={tee} roundId={roundId!} navigate={navigate} />
         : <IndividualLeaderboard round={round} groups={groups} allScores={allScores} tee={tee} useNet={useNet} roundId={roundId!} navigate={navigate} />
       }
-=======
-        className="flex items-center justify-center w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-xl transition-colors"
-      >
-        {from === 'scorecard' ? 'Back to Scorecard' : 'Back to Round'}
-      </button>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
     </div>
   )
 }
 
 // ─── Individual leaderboard ────────────────────────────────────────────────
 
-<<<<<<< HEAD
 function IndividualLeaderboard({ round, groups, allScores, tee, useNet, roundId, navigate, matchTeamIds }: {
-=======
-function IndividualLeaderboard({ round, groups, allScores, tee, useNet, roundId, navigate }: {
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   round: import('@/types').Round
   groups: Group[]
   allScores: Score[]
@@ -123,10 +93,7 @@ function IndividualLeaderboard({ round, groups, allScores, tee, useNet, roundId,
   useNet: boolean
   roundId: string
   navigate: ReturnType<typeof useNavigate>
-<<<<<<< HEAD
   matchTeamIds?: { A: string[]; B: string[] }
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 }) {
   const isBestBall = round.roundType === 'BEST_BALL_GROSS' || round.roundType === 'BEST_BALL_NET'
 
@@ -143,7 +110,6 @@ function IndividualLeaderboard({ round, groups, allScores, tee, useNet, roundId,
         pairs.push({ names, leadId: teamIds[0], total, vsPar })
       }
     }
-<<<<<<< HEAD
     pairs.sort((a, b) => {
       if (a.total === null && b.total === null) return 0
       if (a.total === null) return 1
@@ -154,20 +120,12 @@ function IndividualLeaderboard({ round, groups, allScores, tee, useNet, roundId,
     return (
       <Card className="p-4">
         <h3 className="font-semibold text-muted mb-3">Best Ball Leaderboard</h3>
-=======
-    pairs.sort((a, b) => (a.total ?? 999) - (b.total ?? 999))
-
-    return (
-      <Card className="p-4">
-        <h3 className="font-semibold text-gray-400 mb-3">Best Ball Leaderboard</h3>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
         <div className="flex flex-col gap-2">
           {pairs.map((pair, i) => (
             <button
               key={pair.leadId}
               type="button"
               onClick={() => navigate(`/rounds/${roundId}/scorecard/${pair.leadId}`)}
-<<<<<<< HEAD
               className="flex items-center justify-between px-3 py-3 rounded-lg bg-card-bg hover:bg-card-bg transition-colors w-full text-left"
             >
               <span className="flex items-center gap-2 min-w-0">
@@ -177,17 +135,6 @@ function IndividualLeaderboard({ round, groups, allScores, tee, useNet, roundId,
               <span className="flex items-center gap-0 shrink-0 ml-3">
                 <span className="font-mono w-8 text-right text-brand">{pair.total ?? '-'}</span>
                 <span className="font-mono w-14 text-right text-sm text-muted">{pair.vsPar !== null ? `(${formatVsPar(pair.vsPar)})` : ''}</span>
-=======
-              className="flex items-center justify-between px-3 py-3 rounded-lg bg-gray-700/50 hover:bg-gray-700 transition-colors w-full text-left"
-            >
-              <span className="flex items-center gap-2 min-w-0">
-                <span className="text-lg w-7 shrink-0 font-bold text-white">{i === 0 ? '🏆' : `${i + 1}.`}</span>
-                <span className={`truncate ${i === 0 ? 'font-bold text-green-400' : 'text-white'}`}>{pair.names}</span>
-              </span>
-              <span className="flex items-center gap-0 shrink-0 ml-3">
-                <span className="font-mono w-8 text-right text-white">{pair.total ?? '-'}</span>
-                <span className="font-mono w-14 text-right text-sm text-gray-400">{pair.vsPar !== null ? `(${formatVsPar(pair.vsPar)})` : ''}</span>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
               </span>
             </button>
           ))}
@@ -197,7 +144,6 @@ function IndividualLeaderboard({ round, groups, allScores, tee, useNet, roundId,
   }
 
   // Stroke play
-<<<<<<< HEAD
   const leaderboard = buildLeaderboard(allScores, tee.holes, useNet)
 
   return (
@@ -228,33 +174,11 @@ function IndividualLeaderboard({ round, groups, allScores, tee, useNet, roundId,
             ? 'bg-danger/20 border border-danger/30'
             : 'bg-card-bg'
           const nameColor = isTeamA ? 'text-brand' : isTeamB ? 'text-danger' : 'text-brand'
-=======
-  const leaderboard = [...allScores].sort((a, b) => {
-    const aScore = useNet ? (a.totalNet ?? 999) : (a.totalGross ?? 999)
-    const bScore = useNet ? (b.totalNet ?? 999) : (b.totalGross ?? 999)
-    return aScore - bScore
-  })
-
-  return (
-    <Card className="p-4">
-      <h3 className="font-semibold text-gray-400 mb-3">Leaderboard</h3>
-      <div className="flex flex-col gap-2">
-        {leaderboard.map((sc, i) => {
-          const holesPlayed = sc.scores.length
-          const finished = holesPlayed === 18
-          const gross = sc.scores.reduce((s, h) => s + h.grossScore, 0)
-          const net = sc.scores.reduce((s, h) => s + h.netScore, 0)
-          const displayScore = holesPlayed > 0 ? (useNet ? net : gross) : null
-          const vsPar = useNet
-            ? calculateTotalNetVsPar(sc.scores, tee.holes)
-            : calculateTotalVsPar(sc.scores, tee.holes)
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
           return (
             <button
               key={sc.golferId}
               type="button"
               onClick={() => navigate(`/rounds/${roundId}/scorecard/${sc.golferId}`)}
-<<<<<<< HEAD
               className={`flex items-center justify-between px-3 py-2 rounded-lg transition-colors w-full text-left ${rowClass}`}
             >
               <span className="flex items-center gap-2 min-w-0 flex-1">
@@ -262,15 +186,6 @@ function IndividualLeaderboard({ round, groups, allScores, tee, useNet, roundId,
                 <span className={`truncate text-sm font-semibold ${nameColor}`}>{sc.golferName}</span>
               </span>
               <ScoreStatus holesPlayed={holesPlayed} isLocked={sc.isLocked} score={displayScore} vsPar={vsPar ?? 0} grossScore={useNet ? displayGross : null} />
-=======
-              className="flex items-center justify-between px-3 py-3 rounded-lg bg-gray-700/50 hover:bg-gray-700 transition-colors w-full text-left"
-            >
-              <span className="flex items-center gap-2 min-w-0">
-                <span className="text-lg w-7 shrink-0 font-bold text-white">{i === 0 ? '🏆' : `${i + 1}.`}</span>
-                <span className={`truncate ${i === 0 ? 'font-bold text-green-400' : 'text-white'}`}>{sc.golferName}</span>
-              </span>
-              <ScoreStatus holesPlayed={holesPlayed} finished={finished} score={displayScore} vsPar={vsPar} />
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
             </button>
           )
         })}
@@ -288,7 +203,6 @@ function ScrambleLeaderboard({ groups, allScores, tee, roundId, navigate }: {
   roundId: string
   navigate: ReturnType<typeof useNavigate>
 }) {
-<<<<<<< HEAD
   const rows = groups.map((group) => {
     const adminId = group.groupAdminId ?? group.golferIds[0]
     const score = allScores.find((s) => s.golferId === adminId)
@@ -315,35 +229,16 @@ function ScrambleLeaderboard({ groups, allScores, tee, roundId, navigate }: {
   return (
     <Card className="p-4">
       <h3 className="font-semibold text-muted mb-3">Scramble Leaderboard</h3>
-=======
-  const totalPar = tee.holes.reduce((s, h) => s + h.par, 0)
-
-  const rows = groups.map((group) => {
-    const adminId = group.groupAdminId ?? group.golferIds[0]
-    const score = allScores.find((s) => s.golferId === adminId)
-    const total = score?.totalGross ?? null
-    const vsPar = total !== null ? total - totalPar : null
-    return { group, adminId, total, vsPar }
-  }).sort((a, b) => (a.total ?? 999) - (b.total ?? 999))
-
-  return (
-    <Card className="p-4">
-      <h3 className="font-semibold text-gray-400 mb-3">Scramble Leaderboard</h3>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
       <div className="flex flex-col gap-2">
         {rows.map((row, i) => {
           const adminScore = allScores.find((s) => s.golferId === row.adminId)
           const holesPlayed = adminScore?.scores.length ?? 0
-<<<<<<< HEAD
           const isLocked = adminScore?.isLocked ?? false
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
           return (
           <button
             key={row.group.groupId}
             type="button"
             onClick={() => navigate(`/rounds/${roundId}/scorecard/${row.adminId}`)}
-<<<<<<< HEAD
             className="flex items-center justify-between px-3 py-3 rounded-lg bg-card-bg hover:bg-card-bg transition-colors w-full text-left"
           >
             <span className="flex items-center gap-2 min-w-0">
@@ -351,15 +246,6 @@ function ScrambleLeaderboard({ groups, allScores, tee, roundId, navigate }: {
               <span className="text-brand truncate">{row.group.name ?? `Group ${i + 1}`}</span>
             </span>
             <ScoreStatus holesPlayed={holesPlayed} isLocked={isLocked} score={row.total} vsPar={row.vsPar ?? 0} />
-=======
-            className="flex items-center justify-between px-3 py-3 rounded-lg bg-gray-700/50 hover:bg-gray-700 transition-colors w-full text-left"
-          >
-            <span className="flex items-center gap-2 min-w-0">
-              <span className="text-lg w-7 shrink-0 font-bold text-white">{i === 0 ? '🏆' : `${i + 1}.`}</span>
-              <span className={`truncate ${i === 0 ? 'font-bold text-green-400' : 'text-white'}`}>{row.group.name ?? `Group ${i + 1}`}</span>
-            </span>
-            <ScoreStatus holesPlayed={holesPlayed} finished={holesPlayed === 18} score={row.total} vsPar={row.vsPar ?? 0} />
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
           </button>
           )
         })}
@@ -412,11 +298,7 @@ function TwoTeamLeaderboard({ round, groups, allScores, tee, useNet, roundId, na
         </div>
         <div className="flex flex-col gap-1">
           {groupResults.map((gr) => (
-<<<<<<< HEAD
             <div key={gr.name} className="flex items-center justify-between text-sm text-muted px-1">
-=======
-            <div key={gr.name} className="flex items-center justify-between text-sm text-gray-400 px-1">
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
               <span>{gr.name}</span>
               <span className="font-mono">A: {gr.aPoints} — B: {gr.bPoints}</span>
             </div>
@@ -455,7 +337,6 @@ function TwoTeamLeaderboard({ round, groups, allScores, tee, useNet, roundId, na
       {/* Per-team player lists */}
       {[{ label: 'Team A', scores: teamAScores }, { label: 'Team B', scores: teamBScores }].map(({ label, scores }) => (
         <Card key={label} className="p-4">
-<<<<<<< HEAD
           <h3 className="font-semibold text-muted mb-3">{label}</h3>
           <div className="flex flex-col gap-2">
             {scores
@@ -468,19 +349,12 @@ function TwoTeamLeaderboard({ round, groups, allScores, tee, useNet, roundId, na
                 if (aScore !== bScore) return aScore - bScore
                 return b.scores.length - a.scores.length
               })
-=======
-          <h3 className="font-semibold text-gray-400 mb-3">{label}</h3>
-          <div className="flex flex-col gap-2">
-            {scores
-              .sort((a, b) => ((useNet ? a.totalNet : a.totalGross) ?? 999) - ((useNet ? b.totalNet : b.totalGross) ?? 999))
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
               .map((sc, i) => {
                 return (
                   <button
                     key={sc.golferId}
                     type="button"
                     onClick={() => navigate(`/rounds/${roundId}/scorecard/${sc.golferId}`)}
-<<<<<<< HEAD
                     className="flex items-center justify-between px-3 py-3 rounded-lg bg-card-bg hover:bg-card-bg transition-colors w-full text-left"
                   >
                     <span className="flex items-center gap-2 min-w-0">
@@ -490,17 +364,6 @@ function TwoTeamLeaderboard({ round, groups, allScores, tee, useNet, roundId, na
                     <ScoreStatus
                       holesPlayed={sc.scores.length}
                       isLocked={sc.isLocked}
-=======
-                    className="flex items-center justify-between px-3 py-3 rounded-lg bg-gray-700/50 hover:bg-gray-700 transition-colors w-full text-left"
-                  >
-                    <span className="flex items-center gap-2 min-w-0">
-                      <span className="text-sm text-white w-5 shrink-0">{i + 1}.</span>
-                      <span className="text-white truncate">{sc.golferName}</span>
-                    </span>
-                    <ScoreStatus
-                      holesPlayed={sc.scores.length}
-                      finished={sc.scores.length === 18}
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                       score={sc.scores.length > 0 ? (useNet ? sc.scores.reduce((s, h) => s + h.netScore, 0) : sc.scores.reduce((s, h) => s + h.grossScore, 0)) : null}
                       vsPar={useNet ? calculateTotalNetVsPar(sc.scores, tee.holes) : calculateTotalVsPar(sc.scores, tee.holes)}
                     />
@@ -514,7 +377,6 @@ function TwoTeamLeaderboard({ round, groups, allScores, tee, useNet, roundId, na
   )
 }
 
-<<<<<<< HEAD
 // ─── Match leaderboard ─────────────────────────────────────────────────────
 
 function statusColor(label: string): string {
@@ -652,8 +514,6 @@ function MatchLeaderboard({ round, groups, allScores, tee, useNet, roundId, navi
   )
 }
 
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 function TeamScoreTile({ label, score, avg, points, winner }: {
   label: string
   score?: number
@@ -662,7 +522,6 @@ function TeamScoreTile({ label, score, avg, points, winner }: {
   winner: boolean
 }) {
   return (
-<<<<<<< HEAD
     <div className={`flex-1 rounded-xl p-4 border-2 ${winner ? 'border-brand bg-brand/10' : 'border-card-border bg-card-bg'}`}>
       <div className={`text-sm font-semibold mb-1 ${winner ? 'text-brand' : 'text-muted'}`}>
         {label} {winner ? '🏆' : ''}
@@ -675,20 +534,6 @@ function TeamScoreTile({ label, score, avg, points, winner }: {
           <div className="text-2xl font-bold text-brand">{score}</div>
           {avg !== null && avg !== undefined && (
             <div className="text-xs text-muted">avg {avg.toFixed(1)}</div>
-=======
-    <div className={`flex-1 rounded-xl p-4 border-2 ${winner ? 'border-green-500 bg-green-500/10' : 'border-gray-600 bg-gray-700/50'}`}>
-      <div className={`text-sm font-semibold mb-1 ${winner ? 'text-green-400' : 'text-gray-400'}`}>
-        {label} {winner ? '🏆' : ''}
-      </div>
-      {points !== undefined && (
-        <div className="text-2xl font-bold text-white">{points} pts</div>
-      )}
-      {score !== undefined && (
-        <>
-          <div className="text-2xl font-bold text-white">{score}</div>
-          {avg !== null && avg !== undefined && (
-            <div className="text-xs text-gray-500">avg {avg.toFixed(1)}</div>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
           )}
         </>
       )}
@@ -696,7 +541,6 @@ function TeamScoreTile({ label, score, avg, points, winner }: {
   )
 }
 
-<<<<<<< HEAD
 function ScoreStatus({ holesPlayed, isLocked, score, vsPar, grossScore }: {
   holesPlayed: number
   isLocked: boolean
@@ -719,23 +563,5 @@ function ScoreStatus({ holesPlayed, isLocked, score, vsPar, grossScore }: {
       <p className="text-sm font-bold text-brand w-10">{thru}</p>
       <p className="text-sm font-bold text-brand w-16 text-right">{scoreDisplay}</p>
     </div>
-=======
-function ScoreStatus({ holesPlayed, finished, score, vsPar }: {
-  holesPlayed: number
-  finished: boolean
-  score: number | null
-  vsPar: number
-}) {
-  const holeLabel = finished ? 'F' : `${holesPlayed}`
-  const vsParColor = vsPar < 0 ? 'text-red-400' : vsPar > 0 ? 'text-blue-400' : 'text-gray-400'
-  return (
-    <span className="flex items-center gap-1 shrink-0 ml-3 font-mono text-sm">
-      <span className="text-gray-500">{holeLabel}</span>
-      <span className="text-gray-600">|</span>
-      <span className="text-white">{score ?? '-'}</span>
-      <span className="text-gray-600">|</span>
-      <span className={vsParColor}>{formatVsPar(vsPar)}</span>
-    </span>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   )
 }

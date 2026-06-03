@@ -15,7 +15,6 @@ import {
   where,
 } from 'firebase/firestore'
 import { db } from '@/config/firebase'
-<<<<<<< HEAD
 import { nassauSegmentScore, computeMatchHole } from '@/lib/scoring'
 import type { SideBet, SideBetStatus, SideBetType, HammerConfig, HammerHoleResult, SkinsHoleResult, MatchPlayers } from '@/types'
 import type { Score } from '@/types'
@@ -32,29 +31,6 @@ const IMPLEMENTED_TYPES: SideBetType[] = [
   'MATCH_NET',
 ]
 
-=======
-import { notificationService } from '@/services/notificationService'
-import type { SideBet, SideBetStatus, SideBetType } from '@/types'
-import type { Score } from '@/types'
-
-const IMPLEMENTED_TYPES: SideBetType[] = [
-  'CHALLENGE_GROSS',
-  'CHALLENGE_NET',
-  'CHALLENGE_TEAM_GROSS',
-  'CHALLENGE_TEAM_NET',
-]
-
-const BET_LABELS: Record<SideBetType, string> = {
-  CHALLENGE_GROSS: 'Challenge Golfers (Gross)',
-  CHALLENGE_NET: 'Challenge Golfers (Net)',
-  CHALLENGE_TEAM_GROSS: 'Challenge Teams (Gross)',
-  CHALLENGE_TEAM_NET: 'Challenge Teams (Net)',
-  NASSAU_GROSS: 'Nassau (Gross)',
-  NASSAU_NET: 'Nassau (Net)',
-  SKINS: 'Skins',
-}
-
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 function sideBetsPath(roundId: string) {
   return collection(db, 'rounds', roundId, 'sideBets')
 }
@@ -70,10 +46,6 @@ export const sideBetService = {
       type: SideBetType
       wagerPerPerson: number
       createdBy: string
-<<<<<<< HEAD
-=======
-      isPublic: boolean
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
       invitedIds: string[]
     },
   ): Promise<string> {
@@ -81,19 +53,12 @@ export const sideBetService = {
       roundId,
       type: data.type,
       status: 'pending' as SideBetStatus,
-<<<<<<< HEAD
-=======
-      isPublic: data.isPublic,
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
       wagerPerPerson: data.wagerPerPerson,
       createdBy: data.createdBy,
       participantIds: [data.createdBy],
       invitedIds: data.invitedIds,
       declinedIds: [],
-<<<<<<< HEAD
       requestIds: [],
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
       winnersIds: null,
       settledAt: null,
       createdAt: serverTimestamp(),
@@ -101,7 +66,6 @@ export const sideBetService = {
     })
     await updateDoc(ref, { sideBetId: ref.id })
 
-<<<<<<< HEAD
     return ref.id
   },
 
@@ -269,54 +233,17 @@ export const sideBetService = {
   },
 
   /** Invited person accepts — moves them from invitedIds to participantIds, activates the bet */
-=======
-    if (data.invitedIds.length > 0) {
-      void Promise.all(
-        data.invitedIds.map((uid) =>
-          notificationService.createNotification(uid, {
-            type: 'bet_invite',
-            title: 'You were invited to a side bet',
-            body: BET_LABELS[data.type],
-            roundId,
-            sideBetId: ref.id,
-          })
-        )
-      )
-    }
-
-    return ref.id
-  },
-
-  /** Invited person accepts — moves them from invitedIds to participantIds */
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   async acceptInvite(
     roundId: string,
     sideBetId: string,
     uid: string,
-<<<<<<< HEAD
-=======
-    creatorUid: string,
-    betType: SideBetType,
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   ): Promise<void> {
     await updateDoc(sideBetDocPath(roundId, sideBetId), {
       participantIds: arrayUnion(uid),
       invitedIds: arrayRemove(uid),
-<<<<<<< HEAD
       status: 'active' as SideBetStatus,
       updatedAt: serverTimestamp(),
     })
-=======
-      updatedAt: serverTimestamp(),
-    })
-    void notificationService.createNotification(creatorUid, {
-      type: 'bet_accepted',
-      title: 'Your side bet invite was accepted',
-      body: BET_LABELS[betType],
-      roundId,
-      sideBetId,
-    })
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   },
 
   /** Invited person declines — moves to declinedIds; cancels if no one left */
@@ -333,7 +260,6 @@ export const sideBetService = {
     await updateDoc(sideBetDocPath(roundId, sideBetId), updates)
   },
 
-<<<<<<< HEAD
   /** Participant invites additional players */
   async invitePlayers(roundId: string, sideBetId: string, uids: string[]): Promise<void> {
     await updateDoc(sideBetDocPath(roundId, sideBetId), {
@@ -365,31 +291,6 @@ export const sideBetService = {
       requestIds: arrayRemove(uid),
       updatedAt: serverTimestamp(),
     })
-=======
-  /** Public bet — any round member joins freely */
-  async joinBet(
-    roundId: string,
-    sideBetId: string,
-    uid: string,
-    existingParticipantIds: string[],
-    betType: SideBetType,
-  ): Promise<void> {
-    await updateDoc(sideBetDocPath(roundId, sideBetId), {
-      participantIds: arrayUnion(uid),
-      updatedAt: serverTimestamp(),
-    })
-    void Promise.all(
-      existingParticipantIds.map((pid) =>
-        notificationService.createNotification(pid, {
-          type: 'bet_joined',
-          title: 'Someone joined your side bet',
-          body: BET_LABELS[betType],
-          roundId,
-          sideBetId,
-        })
-      )
-    )
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   },
 
   async cancelSideBet(roundId: string, sideBetId: string): Promise<void> {
@@ -445,7 +346,6 @@ export const sideBetService = {
     for (const bet of settleableBets) {
       if (bet.participantIds.length < 2) continue
 
-<<<<<<< HEAD
       // ── Hammer ──────────────────────────────────────────────────────────────
       if (bet.type === 'HAMMER') {
         const config = bet.hammerConfig
@@ -605,11 +505,6 @@ export const sideBetService = {
       }
 
       // Stroke bets
-=======
-      const useNet = bet.type === 'CHALLENGE_NET' || bet.type === 'CHALLENGE_TEAM_NET'
-      const participantScores = allScores.filter((s) => bet.participantIds.includes(s.golferId))
-
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
       const totals: Record<string, number> = {}
       for (const sc of participantScores) {
         const val = useNet ? sc.totalNet : sc.totalGross
@@ -630,27 +525,6 @@ export const sideBetService = {
     }
 
     await batch.commit()
-<<<<<<< HEAD
   },
 }
 
-=======
-
-    void Promise.all(
-      settleableBets
-        .filter((bet) => bet.participantIds.length >= 2)
-        .flatMap((bet) =>
-          bet.participantIds.map((uid) =>
-            notificationService.createNotification(uid, {
-              type: 'bet_settled',
-              title: 'A side bet was settled',
-              body: BET_LABELS[bet.type],
-              roundId,
-              sideBetId: bet.sideBetId,
-            })
-          )
-        )
-    )
-  },
-}
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df

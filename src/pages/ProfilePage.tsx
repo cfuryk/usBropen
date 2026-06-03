@@ -36,28 +36,16 @@ export function ProfilePage() {
 
     return (
         <div className="flex flex-col gap-4">
-<<<<<<< HEAD
             <h2 className="text-xl font-bold text-brand">Profile</h2>
-=======
-            <h2 className="text-xl font-bold text-white">Profile</h2>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
             <Card className="p-4">
                 <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
                     {error && <Alert message={error} />}
                     <Input label="Display Name" {...register('displayName')} error={errors.displayName?.message} />
-<<<<<<< HEAD
                     <div className="flex flex-col gap-1 text-sm text-muted">
                         <span>Email: {userProfile?.email}</span>
                         <span>
                             Handicap:{' '}
                             <span className="text-brand font-medium">
-=======
-                    <div className="flex flex-col gap-1 text-sm text-gray-400">
-                        <span>Email: {userProfile?.email}</span>
-                        <span>
-                            TeeSheet Handicap:{' '}
-                            <span className="text-white font-medium">
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
                                 {userProfile?.teeSheetHandicap != null
                                     ? formatHandicap(userProfile.teeSheetHandicap)
                                     : 'Not enough rounds'}

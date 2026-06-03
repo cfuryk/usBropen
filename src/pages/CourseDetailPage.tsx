@@ -87,11 +87,7 @@ export function CourseDetailPage() {
 
     return (
       <div className="flex flex-col gap-4">
-<<<<<<< HEAD
         <h2 className="text-xl font-bold text-brand">{course.name}</h2>
-=======
-        <h2 className="text-xl font-bold text-white">{course.name}</h2>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 
         <TeeList
           course={course}
@@ -134,11 +130,7 @@ export function CourseDetailPage() {
   // ── New course — API import flow ─────────────────────────────────────────
   return (
     <div className="flex flex-col gap-4">
-<<<<<<< HEAD
       <h2 className="text-xl font-bold text-brand">Add Course</h2>
-=======
-      <h2 className="text-xl font-bold text-white">Add Course</h2>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 
       {error && <Alert message={error} />}
 
@@ -179,11 +171,7 @@ export function CourseDetailPage() {
       {step === 'saving' && (
         <div className="flex flex-col items-center gap-3 py-12">
           <Spinner size="lg" />
-<<<<<<< HEAD
           <p className="text-muted">Saving course...</p>
-=======
-          <p className="text-gray-400">Saving course...</p>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
         </div>
       )}
     </div>

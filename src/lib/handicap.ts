@@ -71,7 +71,6 @@ export function calculateHandicapIndex(differentials: number[]): number | null {
   return Math.min(Math.round(index * 10) / 10, 54.0)
 }
 
-<<<<<<< HEAD
 /**
  * Applies a handicap allowance percentage to a course handicap.
  * Standard allowances: 100% (full), 80% (four-ball/team), 75%, etc.
@@ -81,8 +80,6 @@ export function applyHandicapPercent(courseHandicap: number, percent: number): n
   return Math.round(courseHandicap * (percent / 100))
 }
 
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 export function buildStrokeAllocation(courseHandicap: number, holes: Hole[]): number[] {
   const sorted = [...holes].sort((a, b) => a.number - b.number)
 
