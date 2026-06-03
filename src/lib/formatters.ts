@@ -1,6 +1,5 @@
 import { Timestamp } from 'firebase/firestore'
 
-<<<<<<< HEAD
 /** Combine a "YYYY-MM-DD" date string and optional "HH:MM" time string into a local Date. */
 export function dateTimeFromFields(dateStr: string, timeStr?: string): Date {
   const [y, m, d] = dateStr.split('-').map(Number)
@@ -11,9 +10,7 @@ export function dateTimeFromFields(dateStr: string, timeStr?: string): Date {
   return new Date(y, m - 1, d)
 }
 
-=======
 /** Parse "YYYY-MM-DD" as local midnight to avoid UTC offset shifting the date back a day. */
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 export function localDateFromString(dateStr: string): Date {
   const [y, m, d] = dateStr.split('-').map(Number)
   return new Date(y, m - 1, d)
@@ -35,14 +32,11 @@ export function formatDateTime(ts: Timestamp | string | Date): string {
   })
 }
 
-<<<<<<< HEAD
 export function formatTime(ts: Timestamp | string | Date): string {
   const date = ts instanceof Timestamp ? ts.toDate() : new Date(ts)
   return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 }
 
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 export function formatHandicap(h: number): string {
   if (h < 0) return `+${Math.abs(h).toFixed(1)}`
   return h.toFixed(1)

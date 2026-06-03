@@ -12,7 +12,6 @@ import {
   onSnapshot,
   serverTimestamp,
   Timestamp,
-<<<<<<< HEAD
   arrayRemove,
 } from 'firebase/firestore'
 import { db } from '@/config/firebase'
@@ -22,12 +21,6 @@ import { dateTimeFromFields } from '@/lib/formatters'
 import { courseService } from './courseService'
 import { golferScoreService } from './golferScoreService'
 import { userService } from './userService'
-=======
-} from 'firebase/firestore'
-import { db } from '@/config/firebase'
-import type { Round, RoundFormData, RoundStatus } from '@/types'
-import { localDateFromString } from '@/lib/formatters'
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 
 function autoCloseStale(rounds: Round[]): Round[] {
   const startOfToday = new Date()
@@ -54,13 +47,10 @@ export const roundService = {
     courseName: string,
     teeName: string,
     eventId: string | null = null,
-<<<<<<< HEAD
     match?: Match,
     teeYardage?: number,
     teeRating?: number,
     teeSlope?: number,
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   ): Promise<string> {
     const ref = await addDoc(collection(db, 'rounds'), {
       name: data.name,
@@ -68,14 +58,10 @@ export const roundService = {
       courseName,
       teeId: data.teeId,
       teeName,
-<<<<<<< HEAD
       ...(teeYardage != null ? { teeYardage } : {}),
       ...(teeRating != null ? { teeRating } : {}),
       ...(teeSlope != null ? { teeSlope } : {}),
       date: Timestamp.fromDate(dateTimeFromFields(data.date, data.time)),
-=======
-      date: Timestamp.fromDate(localDateFromString(data.date)),
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
       scoringFormat: data.scoringFormat,
       roundType: data.roundType,
       isPrivate: data.isPrivate,
@@ -86,10 +72,7 @@ export const roundService = {
       memberIds: [],
       teamAssignments: null,
       ...(data.wager && data.wager > 0 ? { wager: data.wager } : {}),
-<<<<<<< HEAD
       ...(match ? { match } : {}),
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     })
@@ -103,7 +86,6 @@ export const roundService = {
     return { roundId: snap.id, ...snap.data() } as Round
   },
 
-<<<<<<< HEAD
   async activateRound(roundId: string): Promise<void> {
     await updateDoc(doc(db, 'rounds', roundId), {
       status: 'active' as RoundStatus,
@@ -111,8 +93,6 @@ export const roundService = {
     })
   },
 
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   onRoundSnapshot(roundId: string, callback: (round: Round | null) => void): () => void {
     return onSnapshot(doc(db, 'rounds', roundId), (snap) => {
       callback(snap.exists() ? ({ roundId: snap.id, ...snap.data() } as Round) : null)
@@ -177,7 +157,6 @@ export const roundService = {
   },
 
   async deleteRound(roundId: string): Promise<void> {
-<<<<<<< HEAD
     // Delete group subcollections first (while round doc still exists for rules evaluation)
     const groupsSnap = await getDocs(collection(db, 'rounds', roundId, 'groups'))
     for (const groupDoc of groupsSnap.docs) {
@@ -198,8 +177,6 @@ export const roundService = {
       }
     }
     // Delete the round doc last
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
     await deleteDoc(doc(db, 'rounds', roundId))
   },
 
@@ -251,7 +228,6 @@ export const roundService = {
       updatedAt: serverTimestamp(),
     })
   },
-<<<<<<< HEAD
 
   /** Force-complete a round: mark all groups signed + round completed, regardless of signing state.
    *  Players who already signed (isLocked) will still have their score submitted for handicap. */
@@ -305,6 +281,4 @@ export const roundService = {
       }
     }
   },
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 }

@@ -1,7 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
-<<<<<<< HEAD
 import { VitePWA } from 'vite-plugin-pwa'
 import { readFileSync } from 'fs'
 
@@ -66,17 +65,4 @@ export default defineConfig({
     server: {
         port: 5173,
     },
-=======
-
-export default defineConfig({
-  plugins: [react()],
-  resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-    },
-  },
-  server: {
-    port: 5173,
-  },
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 })

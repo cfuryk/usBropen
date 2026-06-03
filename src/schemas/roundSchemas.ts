@@ -4,12 +4,8 @@ export const roundFormSchema = z.object({
   name: z.string().min(2, 'Round name must be at least 2 characters'),
   courseId: z.string().min(1, 'Select a course'),
   teeId: z.string().min(1, 'Select a tee'),
-<<<<<<< HEAD
   date: z.string().min(1, 'Select a date'),
   time: z.string().optional(),
-=======
-  date: z.string().min(1, 'Select a date and time'),
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
   scoringFormat: z.enum(['individual', 'two_team', 'scramble']),
   roundType: z.enum([
     'STROKE_GROSS',
@@ -29,7 +25,6 @@ export const roundFormSchema = z.object({
 })
 
 export type RoundFormValues = z.infer<typeof roundFormSchema>
-<<<<<<< HEAD
 
 const foursomeSchema = z.object({
   teamA: z.array(z.string()),
@@ -47,5 +42,3 @@ export const matchFormSchema = z.object({
 })
 
 export type MatchFormValues = z.infer<typeof matchFormSchema>
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df

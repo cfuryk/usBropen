@@ -50,6 +50,11 @@ export const userService = {
     await updateDoc(ref, { isAdmin, updatedAt: serverTimestamp() })
   },
 
+  async setScrambleAccess(uid: string, scrambleAccess: boolean): Promise<void> {
+    const ref = doc(db, 'users', uid)
+    await updateDoc(ref, { scrambleAccess, updatedAt: serverTimestamp() })
+  },
+
   async listAllUsers(): Promise<UserProfile[]> {
     const snap = await getDocs(collection(db, 'users'))
     return snap.docs.map((d) => d.data() as UserProfile)

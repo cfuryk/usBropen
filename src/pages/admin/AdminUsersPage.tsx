@@ -22,14 +22,15 @@ export function AdminUsersPage() {
     setUsers((prev) => prev.map((u) => u.uid === uid ? { ...u, isAdmin } : u))
   }
 
+  async function handleToggleScramble(uid: string, scrambleAccess: boolean) {
+    await userService.setScrambleAccess(uid, scrambleAccess)
+    setUsers((prev) => prev.map((u) => u.uid === uid ? { ...u, scrambleAccess } : u))
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-<<<<<<< HEAD
         <h2 className="text-xl font-bold text-brand">Admin Users</h2>
-=======
-        <h2 className="text-xl font-bold text-white">Admin Users</h2>
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
         <Button variant="primary" size="sm" onClick={() => navigate('/admin')}>Back</Button>
       </div>
       {loading ? (
@@ -42,6 +43,7 @@ export function AdminUsersPage() {
               user={user}
               isSelf={user.uid === currentUser?.uid}
               onToggleAdmin={(isAdmin) => handleToggleAdmin(user.uid, isAdmin)}
+              onToggleScramble={(scrambleAccess) => handleToggleScramble(user.uid, scrambleAccess)}
             />
           ))}
         </Card>

@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
 import { AuthProvider } from '@/contexts/AuthContext'
@@ -9,10 +8,7 @@ function ScrollToTop() {
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   return null
 }
-=======
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { AuthProvider } from '@/contexts/AuthContext'
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
+
 import { AppShell } from '@/components/layout/AppShell'
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute'
 
@@ -45,40 +41,29 @@ import { AdminRoundsPage } from '@/pages/admin/AdminRoundsPage'
 import { AdminEventsPage } from '@/pages/admin/AdminEventsPage'
 import { AdminScoresPage } from '@/pages/admin/AdminScoresPage'
 import { AdminBetsPage } from '@/pages/admin/AdminBetsPage'
-<<<<<<< HEAD
-=======
-import { InvitePage } from '@/pages/InvitePage'
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 import { InviteGolfersPage } from '@/pages/InviteGolfersPage'
 import { SideBetsPage } from '@/pages/SideBetsPage'
 import { SideBetDetailPage } from '@/pages/SideBetDetailPage'
+import { ScrambleHomePage } from '@/pages/scramble/ScrambleHomePage'
+import { ScrambleRoundSetupPage } from '@/pages/scramble/ScrambleRoundSetupPage'
+import { ScrambleRoundPage } from '@/pages/scramble/ScrambleRoundPage'
 
 export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-<<<<<<< HEAD
         <InstallPromptModal />
         <ScrollToTop />
-=======
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
         <Routes>
           {/* Public auth routes */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
-<<<<<<< HEAD
           {/* AppShell wraps all page routes */}
           <Route element={<AppShell />}>
             {/* Protected home */}
             <Route path="/" element={<ProtectedRoute><TeeSheetPage /></ProtectedRoute>} />
-=======
-          {/* AppShell wraps all page routes; home is public */}
-          <Route element={<AppShell />}>
-            {/* Public home */}
-            <Route path="/" element={<TeeSheetPage />} />
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
 
             {/* Protected routes */}
             <Route path="/rounds/new" element={<ProtectedRoute><CreateRoundChoicePage /></ProtectedRoute>} />
@@ -117,11 +102,12 @@ export default function App() {
             <Route path="/admin/scores" element={<ProtectedRoute requireAdmin><AdminScoresPage /></ProtectedRoute>} />
             <Route path="/admin/bets" element={<ProtectedRoute requireAdmin><AdminBetsPage /></ProtectedRoute>} />
 
-<<<<<<< HEAD
-=======
-            <Route path="/invite/:token" element={<InvitePage />} />
->>>>>>> 889f3299339cda4a84f777fd435712cfbf4c18df
             <Route path="/invite-golfers" element={<ProtectedRoute><InviteGolfersPage /></ProtectedRoute>} />
+
+            {/* Scramble Series */}
+            <Route path="/scramble" element={<ProtectedRoute><ScrambleHomePage /></ProtectedRoute>} />
+            <Route path="/scramble/new" element={<ProtectedRoute><ScrambleRoundSetupPage /></ProtectedRoute>} />
+            <Route path="/scramble/:roundId" element={<ProtectedRoute><ScrambleRoundPage /></ProtectedRoute>} />
           </Route>
 
           {/* Fallback */}
