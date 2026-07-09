@@ -41,12 +41,16 @@ import { AdminRoundsPage } from '@/pages/admin/AdminRoundsPage'
 import { AdminEventsPage } from '@/pages/admin/AdminEventsPage'
 import { AdminScoresPage } from '@/pages/admin/AdminScoresPage'
 import { AdminBetsPage } from '@/pages/admin/AdminBetsPage'
+import { AdminScrambleBackfillPage } from '@/pages/admin/AdminScrambleBackfillPage'
 import { InviteGolfersPage } from '@/pages/InviteGolfersPage'
 import { SideBetsPage } from '@/pages/SideBetsPage'
 import { SideBetDetailPage } from '@/pages/SideBetDetailPage'
 import { ScrambleHomePage } from '@/pages/scramble/ScrambleHomePage'
+import { ScrambleRoundsPage } from '@/pages/scramble/ScrambleRoundsPage'
 import { ScrambleRoundSetupPage } from '@/pages/scramble/ScrambleRoundSetupPage'
 import { ScrambleRoundPage } from '@/pages/scramble/ScrambleRoundPage'
+import { ScrambleRoundSummaryPage } from '@/pages/scramble/ScrambleRoundSummaryPage'
+import { ScramblePlayerStatsPage } from '@/pages/scramble/ScramblePlayerStatsPage'
 
 export default function App() {
   return (
@@ -101,13 +105,17 @@ export default function App() {
             <Route path="/admin/events" element={<ProtectedRoute requireAdmin><AdminEventsPage /></ProtectedRoute>} />
             <Route path="/admin/scores" element={<ProtectedRoute requireAdmin><AdminScoresPage /></ProtectedRoute>} />
             <Route path="/admin/bets" element={<ProtectedRoute requireAdmin><AdminBetsPage /></ProtectedRoute>} />
+            <Route path="/admin/scramble-backfill" element={<ProtectedRoute requireAdmin><AdminScrambleBackfillPage /></ProtectedRoute>} />
 
             <Route path="/invite-golfers" element={<ProtectedRoute><InviteGolfersPage /></ProtectedRoute>} />
 
             {/* Scramble Series */}
             <Route path="/scramble" element={<ProtectedRoute><ScrambleHomePage /></ProtectedRoute>} />
+            <Route path="/scramble/rounds" element={<ProtectedRoute><ScrambleRoundsPage /></ProtectedRoute>} />
+            <Route path="/scramble/stats" element={<ProtectedRoute><ScramblePlayerStatsPage /></ProtectedRoute>} />
             <Route path="/scramble/new" element={<ProtectedRoute><ScrambleRoundSetupPage /></ProtectedRoute>} />
             <Route path="/scramble/:roundId" element={<ProtectedRoute><ScrambleRoundPage /></ProtectedRoute>} />
+            <Route path="/scramble/:roundId/summary" element={<ProtectedRoute><ScrambleRoundSummaryPage /></ProtectedRoute>} />
           </Route>
 
           {/* Fallback */}

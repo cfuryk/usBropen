@@ -4,20 +4,32 @@ import { useAuth } from '@/hooks/useAuth'
 import { scrambleService } from '@/services/scrambleService'
 import type { ScrambleRound, ScramblePlayer } from '@/types/scramble'
 import { Spinner } from '@/components/ui'
-import { formatDate } from '@/lib/formatters'
+
+function formatToPar(diff: number): string {
+  if (diff === 0) return 'E'
+  return diff > 0 ? `+${diff}` : `${diff}`
+}
+
+function toParColor(diff: number): string {
+  if (diff < 0) return 'text-green-600'
+  if (diff > 0) return 'text-red-500'
+  return 'text-brand'
+}
 
 function calcStats(rounds: ScrambleRound[]) {
   const completed = rounds.filter((r) => r.status === 'completed')
-  const scores = completed.map((r) => {
-    const holes = Object.values(r.holes)
-    return holes.reduce((sum, h) => sum + h.score, 0)
-  }).filter((s) => s > 0)
+  const scores = completed.map((r) => ({
+    total: Object.values(r.holes).reduce((sum, h) => sum + h.score, 0),
+    par: r.coursePar ?? null,
+  })).filter((s) => s.total > 0)
 
-  const avg = scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null
-  const low = scores.length ? Math.min(...scores) : null
-  const high = scores.length ? Math.max(...scores) : null
+  const totals = scores.map((s) => s.total)
+  const avg = totals.length ? Math.round((totals.reduce((a, b) => a + b, 0) / totals.length) * 10) / 10 : null
+  const low = totals.length ? Math.min(...totals) : null
+  const high = totals.length ? Math.max(...totals) : null
+  const parScores = scores.filter((s) => s.par != null).map((s) => s.total - s.par!)
+  const avgToPar = parScores.length ? Math.round((parScores.reduce((a, b) => a + b, 0) / parScores.length) * 10) / 10 : null
 
-  // Shot utilization across all completed rounds
   const shotCounts: Record<string, number> = {}
   let totalShots = 0
   for (const r of completed) {
@@ -31,7 +43,37 @@ function calcStats(rounds: ScrambleRound[]) {
     }
   }
 
-  return { avg, low, high, shotCounts, totalShots }
+  const pctSums: Record<string, number> = {}
+  const roundCounts: Record<string, number> = {}
+  for (const r of completed) {
+    let roundTotal = 0
+    const roundShots: Record<string, number> = {}
+    for (const hole of Object.values(r.holes)) {
+      for (const shot of hole.shots) {
+        if (shot.playerId !== 'NA') {
+          roundShots[shot.playerId] = (roundShots[shot.playerId] ?? 0) + 1
+          roundTotal++
+        }
+      }
+    }
+    if (roundTotal === 0) continue
+    for (const pid of r.playerIds) {
+      const pct = ((roundShots[pid] ?? 0) / roundTotal) * 100
+      pctSums[pid] = (pctSums[pid] ?? 0) + pct
+      roundCounts[pid] = (roundCounts[pid] ?? 0) + 1
+    }
+  }
+
+  const perRoundUtilization = Object.entries(pctSums).map(([pid, sum]) => ({
+    playerId: pid,
+    avgPct: Math.round((sum / roundCounts[pid]) * 10) / 10,
+    rounds: roundCounts[pid],
+  })).sort((a, b) => b.avgPct - a.avgPct)
+
+  const wins = completed.filter((r) => r.won).length
+  const winPct = completed.length > 0 ? Math.round((wins / completed.length) * 100) : null
+
+  return { avg, avgToPar, low, high, shotCounts, totalShots, perRoundUtilization, wins, winPct }
 }
 
 export function ScrambleHomePage() {
@@ -43,7 +85,7 @@ export function ScrambleHomePage() {
   useEffect(() => {
     if (!currentUser) return
     Promise.all([
-      scrambleService.listRounds(currentUser.uid),
+      scrambleService.listRounds(),
       scrambleService.listPlayers(),
     ]).then(([r, p]) => {
       setRounds(r)
@@ -54,7 +96,8 @@ export function ScrambleHomePage() {
 
   if (loading) return <div className="flex justify-center pt-16"><Spinner size="lg" /></div>
 
-  const { avg, low, high, shotCounts, totalShots } = calcStats(rounds)
+  const completed = rounds.filter((r) => r.status === 'completed')
+  const { avg, avgToPar, low, high, shotCounts, totalShots, perRoundUtilization, wins, winPct } = calcStats(rounds)
 
   const topShooters = Object.entries(shotCounts)
     .sort((a, b) => b[1] - a[1])
@@ -65,14 +108,39 @@ export function ScrambleHomePage() {
       pct: totalShots > 0 ? Math.round((count / totalShots) * 100) : 0,
     }))
 
+  const topPerRound = perRoundUtilization.slice(0, 3).map(({ playerId, avgPct, rounds: r }) => ({
+    name: players.find((p) => p.playerId === playerId)?.name ?? playerId,
+    avgPct,
+    rounds: r,
+  }))
+
   return (
     <div className="flex flex-col gap-4 pb-4">
-      <div className="bg-brand rounded-xl px-5 pt-5 pb-6 flex flex-col gap-1 text-white">
-        <h1 className="text-2xl font-extrabold tracking-tight">Summer Scramble Series</h1>
-        <p className="text-sm text-white/70">{rounds.filter(r => r.status === 'completed').length} rounds completed</p>
+      {/* Header */}
+      <div className="bg-brand rounded-xl px-5 pt-5 pb-5 flex flex-col gap-3 text-white">
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-tight">Summer Scramble Series</h1>
+          <p className="text-sm text-white/70 mt-0.5">
+            {completed.length} completed{rounds.filter(r => r.status === 'in_progress').length > 0 && ` · ${rounds.filter(r => r.status === 'in_progress').length} in progress`}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Link
+            to="/scramble/rounds"
+            className="flex-1 flex items-center justify-center h-9 rounded-lg bg-white/20 hover:bg-white/30 text-white font-semibold text-sm transition-colors"
+          >
+            Rounds
+          </Link>
+          <Link
+            to="/scramble/stats"
+            className="flex-1 flex items-center justify-center h-9 rounded-lg bg-white/20 hover:bg-white/30 text-white font-semibold text-sm transition-colors"
+          >
+            Player Stats
+          </Link>
+        </div>
       </div>
 
-      {/* Stats */}
+      {/* Season Stats */}
       {avg !== null && (
         <div className="bg-card-bg border border-card-border rounded-xl overflow-hidden">
           <div className="bg-brand px-4 py-2.5">
@@ -81,7 +149,12 @@ export function ScrambleHomePage() {
           <div className="divide-y divide-card-border">
             <div className="px-4 py-3 flex items-center justify-between">
               <span className="text-sm text-muted">Average Score</span>
-              <span className="text-sm font-bold text-brand">{avg}</span>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-bold text-brand">{avg}</span>
+                {avgToPar !== null && (
+                  <span className={`text-xs font-semibold ${toParColor(avgToPar)}`}>({formatToPar(avgToPar)})</span>
+                )}
+              </div>
             </div>
             <div className="px-4 py-3 flex items-center justify-between">
               <span className="text-sm text-muted">Low Score</span>
@@ -91,11 +164,20 @@ export function ScrambleHomePage() {
               <span className="text-sm text-muted">High Score</span>
               <span className="text-sm font-bold text-red-500">{high}</span>
             </div>
+            {winPct !== null && (
+              <div className="px-4 py-3 flex items-center justify-between">
+                <span className="text-sm text-muted">Wins</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-bold text-brand">{wins}/{completed.length}</span>
+                  <span className="text-xs font-semibold text-muted">({winPct}%)</span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
 
-      {/* Shot Utilization */}
+      {/* Top Shot Utilization */}
       {topShooters.length > 0 && (
         <div className="bg-card-bg border border-card-border rounded-xl overflow-hidden">
           <div className="bg-brand px-4 py-2.5">
@@ -112,44 +194,25 @@ export function ScrambleHomePage() {
         </div>
       )}
 
-      {/* Rounds list */}
-      <div className="flex flex-col gap-2">
-        <h2 className="text-xs font-bold uppercase tracking-widest text-muted px-1">Rounds</h2>
-        {rounds.length === 0 ? (
-          <div className="bg-card-bg border border-card-border rounded-xl px-4 py-6 text-center text-sm text-muted">
-            No rounds yet. Start one below!
+      {/* Top Shot Utilization Per Round */}
+      {topPerRound.length > 0 && (
+        <div className="bg-card-bg border border-card-border rounded-xl overflow-hidden">
+          <div className="bg-brand px-4 py-2.5">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-white/80">Top Shot Utilization Per Round</h3>
           </div>
-        ) : (
-          rounds.map((r) => {
-            const total = Object.values(r.holes).reduce((s, h) => s + h.score, 0)
-            const holesPlayed = Object.keys(r.holes).length
-            return (
-              <Link
-                key={r.roundId}
-                to={`/scramble/${r.roundId}`}
-                className="bg-card-bg border border-card-border rounded-xl overflow-hidden block"
-              >
-                <div className="bg-brand px-4 py-2.5 flex items-center justify-between">
-                  <span className="text-sm font-bold text-white truncate">{r.courseName}</span>
-                  <span className="text-xs text-white/70 shrink-0">{formatDate(r.date)}</span>
+          <div className="divide-y divide-card-border">
+            {topPerRound.map(({ name, avgPct, rounds: r }) => (
+              <div key={name} className="px-4 py-3 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-brand">{name}</span>
+                  <span className="text-xs text-muted">{r} {r === 1 ? 'round' : 'rounds'}</span>
                 </div>
-                <div className="px-4 py-3 flex items-center justify-between">
-                  <span className="text-sm text-muted">
-                    {r.status === 'completed' ? `${total} strokes · 18 holes` : `${holesPlayed}/18 holes`}
-                  </span>
-                  <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                    r.status === 'completed'
-                      ? 'bg-green-100 text-green-700'
-                      : 'bg-amber-100 text-amber-700'
-                  }`}>
-                    {r.status === 'completed' ? 'Complete' : 'In Progress'}
-                  </span>
-                </div>
-              </Link>
-            )
-          })
-        )}
-      </div>
+                <span className="text-sm font-bold text-brand">{avgPct}%</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <Link
         to="/scramble/new"

@@ -5,7 +5,7 @@ import { useCourses } from '@/hooks/useCourses'
 import { scrambleService } from '@/services/scrambleService'
 import { CourseSelector } from '@/components/course/CourseSelector'
 import type { ScramblePlayer } from '@/types/scramble'
-import { Spinner } from '@/components/ui'
+import { Spinner, SelectField } from '@/components/ui'
 
 export function ScrambleRoundSetupPage() {
   const { currentUser } = useAuth()
@@ -13,6 +13,7 @@ export function ScrambleRoundSetupPage() {
   const navigate = useNavigate()
 
   const [courseId, setCourseId] = useState('')
+  const [teeId, setTeeId] = useState('')
   const [players, setPlayers] = useState<ScramblePlayer[]>([])
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [newName, setNewName] = useState('')
@@ -27,6 +28,15 @@ export function ScrambleRoundSetupPage() {
       setLoadingPlayers(false)
     })
   }, [])
+
+  const selectedCourse = courses.find((c) => c.courseId === courseId)
+  const teeOptions = selectedCourse?.tees.map((t) => ({ value: t.teeId, label: `${t.name} (Par ${t.par})` })) ?? []
+
+  // Auto-select tee when only one exists
+  useEffect(() => {
+    if (selectedCourse?.tees.length === 1) setTeeId(selectedCourse.tees[0].teeId)
+    else setTeeId('')
+  }, [courseId])
 
   function togglePlayer(id: string) {
     setSelectedIds((prev) =>
@@ -49,8 +59,9 @@ export function ScrambleRoundSetupPage() {
     setError('')
     if (selectedIds.length < 2) { setError('Select at least 2 players.'); return }
     setSaving(true)
-    const course = courses.find((c) => c.courseId === courseId)
-    const roundId = await scrambleService.createRound(courseId, course?.name ?? '', selectedIds, currentUser.uid)
+    const tee = selectedCourse?.tees.find((t) => t.teeId === teeId)
+    const coursePar = tee?.par ?? null
+    const roundId = await scrambleService.createRound(courseId, selectedCourse?.name ?? '', coursePar, teeId || null, selectedIds, currentUser.uid)
     navigate(`/scramble/${roundId}`)
   }
 
@@ -58,10 +69,18 @@ export function ScrambleRoundSetupPage() {
     <div className="flex flex-col gap-4 pb-4">
       <h1 className="text-xl font-bold text-brand">New Scramble Round</h1>
 
-      {/* Course */}
       <CourseSelector value={courseId} onChange={setCourseId} />
 
-      {/* Players */}
+      {selectedCourse && teeOptions.length > 1 && (
+        <SelectField
+          label="Tee"
+          options={teeOptions}
+          placeholder="Select tees"
+          value={teeId}
+          onChange={(v) => setTeeId(v)}
+        />
+      )}
+
       <div className="bg-card-bg border border-card-border rounded-xl overflow-hidden">
         <div className="bg-brand px-4 py-2.5">
           <h3 className="text-xs font-bold uppercase tracking-widest text-white/80">Select Players</h3>
@@ -88,8 +107,6 @@ export function ScrambleRoundSetupPage() {
                 <span className="text-sm text-brand">{p.name}</span>
               </button>
             ))}
-
-            {/* Add new player */}
             <div className="px-4 py-3 flex items-center gap-2">
               <input
                 type="text"

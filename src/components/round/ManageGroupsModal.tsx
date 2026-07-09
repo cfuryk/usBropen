@@ -4,6 +4,14 @@ import type { UserProfile } from '@/types'
 import { userService } from '@/services/userService'
 import { groupService } from '@/services/groupService'
 import { Button } from '@/components/ui'
+import {
+  FAIRNESS_STYLES,
+  groupAvgHandicap,
+  overallAvgHandicap,
+  evaluateGroupFairness,
+  worstRating,
+  buildBalancedGroups,
+} from '@/lib/groupBalancer'
 
 interface Props {
   roundId: string
@@ -19,120 +27,11 @@ interface Selection {
   groupId: string
 }
 
-// ---------------------------------------------------------------------------
-// Scramble fairness helpers
-// ---------------------------------------------------------------------------
-
-type FairnessRating = 'Great' | 'Good' | 'Fair' | 'Poor'
-
-const FAIRNESS_STYLES: Record<FairnessRating, string> = {
-  Great: 'bg-green-500 text-white',
-  Good:  'bg-blue-400 text-white',
-  Fair:  'bg-yellow-400 text-black',
-  Poor:  'bg-danger text-white',
-}
-
-const RATING_ORDER: FairnessRating[] = ['Great', 'Good', 'Fair', 'Poor']
-
+// Local helper — resolves handicap for a uid from profiles/eventHandicaps
 function getHandicap(uid: string, profiles: Record<string, UserProfile>, eventHandicaps?: Record<string, number>): number | null {
   if (eventHandicaps && uid in eventHandicaps) return eventHandicaps[uid]
   return profiles[uid]?.teeSheetHandicap ?? null
 }
-
-function groupAvgHandicap(uids: string[], profiles: Record<string, UserProfile>, eventHandicaps?: Record<string, number>): number | null {
-  const hcps = uids.map((uid) => getHandicap(uid, profiles, eventHandicaps)).filter((h): h is number => h != null)
-  if (hcps.length === 0) return null
-  return hcps.reduce((s, h) => s + h, 0) / hcps.length
-}
-
-function overallAvgHandicap(allUids: string[], profiles: Record<string, UserProfile>, eventHandicaps?: Record<string, number>): number | null {
-  const hcps = allUids.map((uid) => getHandicap(uid, profiles, eventHandicaps)).filter((h): h is number => h != null)
-  if (hcps.length === 0) return null
-  return hcps.reduce((s, h) => s + h, 0) / hcps.length
-}
-
-function evaluateGroupFairness(groupAvg: number, overallAvg: number): FairnessRating {
-  if (overallAvg === 0) return 'Great'
-  const deviation = Math.abs(groupAvg - overallAvg) / overallAvg
-  if (deviation <= 0.05) return 'Great'
-  if (deviation <= 0.10) return 'Good'
-  if (deviation <= 0.15) return 'Fair'
-  return 'Poor'
-}
-
-function worstRating(ratings: (FairnessRating | null)[]): FairnessRating | null {
-  const valid = ratings.filter((r): r is FairnessRating => r != null)
-  if (valid.length === 0) return null
-  return valid.reduce((worst, r) => {
-    return RATING_ORDER.indexOf(r) > RATING_ORDER.indexOf(worst) ? r : worst
-  })
-}
-
-/**
- * Snake-distribute members sorted by handicap into numGroups, then
- * swap-optimize to minimize variance of group averages.
- * Returns one uid[] per group (same order as input groups array).
- */
-function buildBalancedGroups(
-  members: { uid: string; handicap: number | null }[],
-  numGroups: number,
-): string[][] {
-  if (numGroups === 0) return []
-  // Sort: nulls treated as 0 for snake placement, pushed to last positions
-  const withHcp = members.filter((m) => m.handicap != null).sort((a, b) => (a.handicap ?? 0) - (b.handicap ?? 0))
-  const withoutHcp = members.filter((m) => m.handicap == null)
-  const sorted = [...withHcp, ...withoutHcp]
-
-  const buckets: { uid: string; handicap: number | null }[][] = Array.from({ length: numGroups }, () => [])
-
-  // Snake assignment
-  sorted.forEach((member, i) => {
-    const row = Math.floor(i / numGroups)
-    const col = i % numGroups
-    const groupIdx = row % 2 === 0 ? col : numGroups - 1 - col
-    buckets[groupIdx].push(member)
-  })
-
-  // Swap-optimize: reduce sum of squared deviations from overall avg
-  const hcpAvg = (bucket: { uid: string; handicap: number | null }[]) => {
-    const hcps = bucket.map((m) => m.handicap ?? 0)
-    return hcps.length > 0 ? hcps.reduce((s, h) => s + h, 0) / hcps.length : 0
-  }
-  const sumSquaredDev = () => {
-    const avgs = buckets.map(hcpAvg)
-    const overall = avgs.reduce((s, a) => s + a, 0) / avgs.length
-    return avgs.reduce((s, a) => s + (a - overall) ** 2, 0)
-  }
-
-  let improved = true
-  while (improved) {
-    improved = false
-    for (let gi = 0; gi < buckets.length; gi++) {
-      for (let gj = gi + 1; gj < buckets.length; gj++) {
-        for (let pi = 0; pi < buckets[gi].length; pi++) {
-          for (let pj = 0; pj < buckets[gj].length; pj++) {
-            const before = sumSquaredDev()
-            // Swap
-            const tmp = buckets[gi][pi]; buckets[gi][pi] = buckets[gj][pj]; buckets[gj][pj] = tmp
-            const after = sumSquaredDev()
-            if (after < before - 1e-9) {
-              improved = true
-            } else {
-              // Swap back
-              const tmp2 = buckets[gi][pi]; buckets[gi][pi] = buckets[gj][pj]; buckets[gj][pj] = tmp2
-            }
-          }
-        }
-      }
-    }
-  }
-
-  return buckets.map((b) => b.map((m) => m.uid))
-}
-
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
 
 export function ManageGroupsModal({ roundId, groups, onClose, isScramble, memberProfiles = {}, eventHandicaps }: Props) {
   const [profiles, setProfiles] = useState<Record<string, UserProfile>>(memberProfiles)
@@ -229,10 +128,10 @@ export function ManageGroupsModal({ roundId, groups, onClose, isScramble, member
   // Scramble fairness computations (reactive on groups + profiles)
   // ---------------------------------------------------------------------------
   const allUids = groups.flatMap((g) => g.golferIds)
-  const overall = isScramble ? overallAvgHandicap(allUids, profiles, eventHandicaps) : null
+  const overall = isScramble ? overallAvgHandicap(allUids.map((uid) => getHandicap(uid, profiles, eventHandicaps))) : null
 
   const groupStats = groups.map((g) => {
-    const avg = isScramble ? groupAvgHandicap(g.golferIds, profiles, eventHandicaps) : null
+    const avg = isScramble ? groupAvgHandicap(g.golferIds.map((uid) => getHandicap(uid, profiles, eventHandicaps))) : null
     const fairness = isScramble && avg != null && overall != null
       ? evaluateGroupFairness(avg, overall)
       : null

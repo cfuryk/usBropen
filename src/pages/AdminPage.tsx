@@ -20,9 +20,14 @@ export function AdminPage() {
     setUsers((prev) => prev.map((u) => u.uid === uid ? { ...u, isAdmin } : u))
   }
 
+  async function handleToggleScramble(uid: string, scrambleAccess: boolean) {
+    await userService.setScrambleAccess(uid, scrambleAccess)
+    setUsers((prev) => prev.map((u) => u.uid === uid ? { ...u, scrambleAccess } : u))
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-bold text-white">Users</h2>
+      <h2 className="text-xl font-bold text-brand">Users</h2>
       {loading ? (
         <div className="flex justify-center py-12"><Spinner /></div>
       ) : (
@@ -33,6 +38,7 @@ export function AdminPage() {
               user={user}
               isSelf={user.uid === currentUser?.uid}
               onToggleAdmin={(isAdmin) => handleToggleAdmin(user.uid, isAdmin)}
+              onToggleScramble={(scrambleAccess) => handleToggleScramble(user.uid, scrambleAccess)}
             />
           ))}
         </Card>

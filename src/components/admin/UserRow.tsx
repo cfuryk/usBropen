@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { UserProfile } from '@/types'
 import { Button } from '@/components/ui'
+import { formatHandicap } from '@/lib/formatters'
 
 interface Props {
   user: UserProfile
@@ -29,6 +30,11 @@ export function UserRow({ user, isSelf, onToggleAdmin, onToggleScramble }: Props
               {user.displayName} {isSelf && <span className="text-xs text-muted">(you)</span>}
             </p>
             <p className="text-xs text-muted">{user.email}</p>
+            <p className="text-xs text-muted">
+              HCP: <span className="text-brand font-medium">
+                {user.teeSheetHandicap != null ? formatHandicap(user.teeSheetHandicap) : '—'}
+              </span>
+            </p>
           </div>
           <Button
             variant={user.isAdmin ? 'danger' : 'secondary'}

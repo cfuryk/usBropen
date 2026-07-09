@@ -13,6 +13,8 @@ export interface GolfEvent {
   roundIds: string[]
   memberIds: string[]
   handicaps: Record<string, number>
+  pendingHandicaps?: Record<string, number>
+  linkedParticipants?: Record<string, string>  // email_key → uid
   isPrivate: boolean
   date: Timestamp
   endDate: Timestamp | null

@@ -52,10 +52,8 @@ export function RoundCard({ round, currentUserId: _currentUserId, showStatus: _s
             {/* Body */}
             <div className="px-4 py-3 flex items-start justify-between gap-3">
                 <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                        <p className="text-sm font-semibold text-brand truncate">{round.courseName}</p>
-                        {addressMap}
-                    </div>
+                    <p className="text-sm font-semibold text-brand truncate">{round.courseName}</p>
+                    {addressMap && <div>{addressMap}</div>}
                     {(round.teeName || round.teeYardage != null) && (
                         <p className="text-sm text-muted">
                             {round.teeName}{round.teeYardage != null ? ` · ${round.teeYardage.toLocaleString()} yds` : ''}
@@ -71,7 +69,7 @@ export function RoundCard({ round, currentUserId: _currentUserId, showStatus: _s
                     )}
                 </div>
                 {hasLogo && (
-                    <img src="/images/events/USBROPEN_LOGIN3.png" alt="US Bropen" className="h-16 w-auto shrink-0" />
+                    <img src="/images/events/2026.png" alt="US Bropen" className="h-16 w-auto shrink-0" />
                 )}
             </div>
 

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 
 const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent)
@@ -48,6 +48,7 @@ function IosInstallModal({ onClose }: { onClose: () => void }) {
 
 export function TopNav() {
   const { currentUser, userProfile, signOut } = useAuth()
+  const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const [installPrompt, setInstallPrompt] = useState<Event | null>(null)
@@ -84,6 +85,19 @@ export function TopNav() {
     setOpen(false)
   }
 
+  async function handleClearCache() {
+    setOpen(false)
+    if ('serviceWorker' in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations()
+      await Promise.all(registrations.map((r) => r.unregister()))
+    }
+    if ('caches' in window) {
+      const keys = await caches.keys()
+      await Promise.all(keys.map((k) => caches.delete(k)))
+    }
+    window.location.reload()
+  }
+
   const initials = userProfile?.displayName
     ? userProfile.displayName.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
     : '?'
@@ -98,6 +112,18 @@ export function TopNav() {
 
         {currentUser ? (
           <div className="flex items-center gap-2">
+            {userProfile?.scrambleAccess && (
+              <Link
+                to="/scramble"
+                className={`inline-flex items-center px-3 h-8 rounded-lg text-sm font-bold transition-colors ${
+                  pathname.startsWith('/scramble')
+                    ? 'bg-red-700 text-white'
+                    : 'bg-red-600 text-white hover:bg-red-700'
+                }`}
+              >
+                Scramble
+              </Link>
+            )}
             <div className="relative" ref={dropdownRef}>
               <button
                 onClick={() => setOpen(!open)}
@@ -153,6 +179,12 @@ export function TopNav() {
                     </button>
                   )}
                   <div className="border-t border-card-border mt-1">
+                    <button
+                      onClick={handleClearCache}
+                      className="block w-full text-left px-4 py-2 text-sm text-brand hover:bg-card-bg"
+                    >
+                      Check for Update
+                    </button>
                     <button
                       onClick={() => { signOut(); setOpen(false) }}
                       className="block w-full text-left px-4 py-2 text-sm text-danger hover:bg-card-bg"

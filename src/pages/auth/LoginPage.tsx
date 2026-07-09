@@ -40,7 +40,7 @@ export function LoginPage() {
     <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="mb-4">
-          <img src="/images/events/USBROPEN_LOGIN3.png" alt="USBROPEN" className="w-3/4 h-auto mx-auto" />
+          <img src="/images/events/2026.png" alt="USBROPEN" className="w-3/4 h-auto mx-auto" />
         </div>
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           {error && <Alert message={error} />}

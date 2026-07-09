@@ -118,9 +118,13 @@ export function TeeSheetPage() {
             )} */}
             <Link
                 to={`/events/${USBROPEN_EVENT_ID}`}
-                className="bg-brand hover:bg-brand-hover text-white text-center h-9 rounded-xl text-sm font-semibold transition-colors flex items-center justify-center"
+                className="relative overflow-hidden bg-red-600 hover:bg-red-700 transition-colors rounded-xl flex items-center justify-between px-4 h-16 shadow-sm"
             >
-                Click For US Bropen Event Details
+                <div className="flex flex-col">
+                    <span className="text-white font-bold text-lg leading-tight">US Bropen 2026</span>
+                    <span className="text-red-200 text-xs font-medium">View Event Details →</span>
+                </div>
+                <img src="/images/events/2026.png" alt="2026" className="h-12 w-auto object-contain" />
             </Link>
 
             {/* Active round callout */}

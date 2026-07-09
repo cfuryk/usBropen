@@ -78,14 +78,50 @@ export const eventService = {
   },
 
   async joinEvent(eventId: string, uid: string): Promise<void> {
-    const profile = await userService.getProfile(uid)
-    const handicap = profile?.teeSheetHandicap ?? 0
-    await updateDoc(doc(db, 'events', eventId), {
+    const [profile, event] = await Promise.all([
+      userService.getProfile(uid),
+      this.getEvent(eventId),
+    ])
+    const emailKey = profile?.email ? profile.email.replace(/\./g, '_') : null
+    const pendingHandicap = emailKey ? (event?.pendingHandicaps?.[emailKey] ?? null) : null
+    const handicap = pendingHandicap ?? profile?.teeSheetHandicap ?? 0
+    const update: Record<string, unknown> = {
       memberIds: arrayUnion(uid),
       [`handicaps.${uid}`]: handicap,
       updatedAt: serverTimestamp(),
+    }
+    if (emailKey && event?.pendingHandicaps?.[emailKey] != null) {
+      update[`pendingHandicaps.${emailKey}`] = null
+    }
+    await updateDoc(doc(db, 'events', eventId), update)
+    await this.cascadeMemberToRounds(eventId, [uid])
+  },
+
+  async updatePendingHandicap(eventId: string, email: string, handicap: number): Promise<void> {
+    await updateDoc(doc(db, 'events', eventId), {
+      [`pendingHandicaps.${email.replace(/\./g, '_')}`]: handicap,
+      updatedAt: serverTimestamp(),
     })
-    // Cascade new member to all existing rounds in the event
+  },
+
+  async linkParticipant(eventId: string, participantEmail: string, uid: string): Promise<void> {
+    const emailKey = participantEmail.replace(/\./g, '_')
+    const [profile, event] = await Promise.all([
+      userService.getProfile(uid),
+      this.getEvent(eventId),
+    ])
+    const pendingHandicap = event?.pendingHandicaps?.[emailKey] ?? null
+    const handicap = pendingHandicap ?? profile?.teeSheetHandicap ?? 0
+    const update: Record<string, unknown> = {
+      memberIds: arrayUnion(uid),
+      [`handicaps.${uid}`]: handicap,
+      [`linkedParticipants.${emailKey}`]: uid,
+      updatedAt: serverTimestamp(),
+    }
+    if (pendingHandicap != null) {
+      update[`pendingHandicaps.${emailKey}`] = null
+    }
+    await updateDoc(doc(db, 'events', eventId), update)
     await this.cascadeMemberToRounds(eventId, [uid])
   },
 

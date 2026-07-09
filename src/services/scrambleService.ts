@@ -1,6 +1,6 @@
 import {
   collection, doc, addDoc, updateDoc, getDoc, getDocs,
-  query, where, orderBy, serverTimestamp, Timestamp,
+  query, orderBy, serverTimestamp, Timestamp, deleteDoc,
 } from 'firebase/firestore'
 import { db } from '@/config/firebase'
 import type { ScrambleRound, ScramblePlayer, ScrambleHole } from '@/types/scramble'
@@ -23,10 +23,12 @@ export const scrambleService = {
   },
 
   // Rounds
-  async createRound(courseId: string, courseName: string, playerIds: string[], createdBy: string): Promise<string> {
+  async createRound(courseId: string, courseName: string, coursePar: number | null, teeId: string | null, playerIds: string[], createdBy: string): Promise<string> {
     const ref = await addDoc(collection(db, 'scrambleRounds'), {
       courseId,
       courseName,
+      ...(coursePar != null ? { coursePar } : {}),
+      ...(teeId ? { teeId } : {}),
       date: Timestamp.now(),
       playerIds,
       holes: {},
@@ -45,9 +47,9 @@ export const scrambleService = {
     return { roundId: snap.id, ...snap.data() } as ScrambleRound
   },
 
-  async listRounds(createdBy: string): Promise<ScrambleRound[]> {
+  async listRounds(): Promise<ScrambleRound[]> {
     const snap = await getDocs(
-      query(collection(db, 'scrambleRounds'), where('createdBy', '==', createdBy), orderBy('date', 'desc'))
+      query(collection(db, 'scrambleRounds'), orderBy('date', 'desc'))
     )
     return snap.docs.map((d) => ({ roundId: d.id, ...d.data() }) as ScrambleRound)
   },
@@ -62,6 +64,24 @@ export const scrambleService = {
   async completeRound(roundId: string): Promise<void> {
     await updateDoc(doc(db, 'scrambleRounds', roundId), {
       status: 'completed',
+      updatedAt: serverTimestamp(),
+    })
+  },
+
+  async setWon(roundId: string, won: boolean): Promise<void> {
+    await updateDoc(doc(db, 'scrambleRounds', roundId), {
+      won,
+      updatedAt: serverTimestamp(),
+    })
+  },
+
+  async deleteRound(roundId: string): Promise<void> {
+    await deleteDoc(doc(db, 'scrambleRounds', roundId))
+  },
+
+  async backfillTeeId(roundId: string, teeId: string): Promise<void> {
+    await updateDoc(doc(db, 'scrambleRounds', roundId), {
+      teeId,
       updatedAt: serverTimestamp(),
     })
   },

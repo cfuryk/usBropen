@@ -221,5 +221,24 @@ service cloud.firestore {
       }
     }
 
+    // =========================================================================
+    // scramblePlayers/{playerId}
+    // =========================================================================
+    match /scramblePlayers/{playerId} {
+      allow read: if isAuthed();
+      allow create: if isAuthed();
+      allow update, delete: if isAuthed() && (resource.data.createdBy == request.auth.uid || isAdmin());
+    }
+
+    // =========================================================================
+    // scrambleRounds/{roundId}
+    // =========================================================================
+    match /scrambleRounds/{roundId} {
+      allow read: if isAuthed();
+      allow create: if isAuthed();
+      allow update: if isAuthed() && (resource.data.createdBy == request.auth.uid || isAdmin());
+      allow delete: if isAuthed() && (resource.data.createdBy == request.auth.uid || isAdmin());
+    }
+
   }
 }

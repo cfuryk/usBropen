@@ -14,6 +14,7 @@ import { eventService } from '@/services/eventService'
 import { GroupCard } from '@/components/round/GroupCard'
 import { RoundCard } from '@/components/round/RoundCard'
 import { ManageGroupsModal } from '@/components/round/ManageGroupsModal'
+import { GroupPlannerModal } from '@/components/round/GroupPlannerModal'
 import { Button, Spinner, Alert } from '@/components/ui'
 import {
     matchPlayPoints,
@@ -33,6 +34,7 @@ export function RoundDetailPage() {
     const [confirmDelete, setConfirmDelete] = useState(false)
     const [deleting, setDeleting] = useState(false)
     const [managingGroups, setManagingGroups] = useState(false)
+    const [planningGroups, setPlanningGroups] = useState(false)
     const [error, setError] = useState('')
     const [activating, setActivating] = useState(false)
     const [savingTeams, setSavingTeams] = useState(false)
@@ -423,6 +425,11 @@ export function RoundDetailPage() {
                             Manage Groups
                         </Button>
                     )}
+                    {round.eventId && groups.length > 0 && (
+                        <Button variant="secondary" onClick={() => setPlanningGroups(true)}>
+                            Plan Groups
+                        </Button>
+                    )}
                 </>
             )}
 
@@ -480,6 +487,15 @@ export function RoundDetailPage() {
                     isScramble={round.scoringFormat === 'scramble'}
                     memberProfiles={memberProfiles}
                     eventHandicaps={Object.keys(eventHandicaps).length > 0 ? eventHandicaps : undefined}
+                />
+            )}
+
+            {planningGroups && round.eventId && (
+                <GroupPlannerModal
+                    eventId={round.eventId}
+                    defaultNumGroups={groups.length || 6}
+                    match={round.match}
+                    onClose={() => setPlanningGroups(false)}
                 />
             )}
 

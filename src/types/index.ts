@@ -31,3 +31,5 @@ export type {
 export type { GolferScore, ScoreSource } from './golferScore'
 export type { SideBet, SideBetType, SideBetStatus, HammerFormat, HammerFirstRule, HammerHoleResult, HammerConfig, HammerResult, SkinsHoleResult, SkinsResult, MatchFormat, MatchPlayers } from './sideBet'
 export type { RoundMessage, AlertType } from './message'
+export type { Invite, InviteTargetType } from './invite'
+export type { Notification, NotificationType } from './notification'

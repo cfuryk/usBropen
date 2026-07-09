@@ -9,7 +9,8 @@ import {
   sendPasswordResetEmail,
   onAuthStateChanged,
 } from 'firebase/auth'
-import { auth } from '@/config/firebase'
+import { doc, onSnapshot } from 'firebase/firestore'
+import { auth, db } from '@/config/firebase'
 import { userService } from '@/services/userService'
 import type { UserProfile } from '@/types'
 
@@ -34,25 +35,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let unsubProfile: (() => void) | null = null
+
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      unsubProfile?.()
+      unsubProfile = null
       setCurrentUser(user)
+
       if (user) {
-        let profile = await userService.getProfile(user.uid)
-        if (!profile) {
-          // User exists in Firebase Auth but has no Firestore document — create it now
+        // Ensure Firestore profile exists before subscribing
+        const existing = await userService.getProfile(user.uid)
+        if (!existing) {
           await userService.createProfile(user.uid, {
             displayName: user.displayName ?? user.email?.split('@')[0] ?? 'Golfer',
             email: user.email ?? '',
           })
-          profile = await userService.getProfile(user.uid)
         }
-        setUserProfile(profile)
+
+        // Real-time listener so teeSheetHandicap updates propagate immediately
+        unsubProfile = onSnapshot(doc(db, 'users', user.uid), (snap) => {
+          setUserProfile(snap.exists() ? (snap.data() as UserProfile) : null)
+          setLoading(false)
+        })
       } else {
         setUserProfile(null)
+        setLoading(false)
       }
-      setLoading(false)
     })
-    return unsubscribe
+
+    return () => {
+      unsubscribe()
+      unsubProfile?.()
+    }
   }, [])
 
   async function register(email: string, password: string, displayName: string) {
