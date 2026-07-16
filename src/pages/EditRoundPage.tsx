@@ -80,7 +80,7 @@ export function EditRoundPage() {
             displayName: p.displayName,
             handicap: round!.eventId
               ? (eventHandicaps[p.uid] ?? null)
-              : p.teeSheetHandicap,
+              : (round!.roundHandicaps?.[p.uid] ?? p.teeSheetHandicap),
           })),
       )
     }
