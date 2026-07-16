@@ -11,6 +11,7 @@ import {
   arrayUnion,
   arrayRemove,
   runTransaction,
+  Timestamp,
 } from 'firebase/firestore'
 import { db } from '@/config/firebase'
 import type { Group, Score, GroupStatus } from '@/types'
@@ -21,6 +22,13 @@ import { roundService } from './roundService'
 import { calculateCourseHandicap, buildStrokeAllocation, applyHandicapPercent } from '@/lib/handicap'
 import { golferScoreService } from './golferScoreService'
 import { sideBetService } from './sideBetService'
+import { formatTime } from '@/lib/formatters'
+
+function groupTeeTime(roundDate: Timestamp, index: number): string {
+  const d = roundDate.toDate()
+  d.setMinutes(d.getMinutes() + index * 10)
+  return formatTime(d)
+}
 function groupsPath(roundId: string) {
   return collection(db, 'rounds', roundId, 'groups')
 }
@@ -30,9 +38,10 @@ function groupDocPath(roundId: string, groupId: string) {
 }
 
 export const groupService = {
-  async createGroup(roundId: string, firstGolferId: string, name?: string): Promise<string> {
+  async createGroup(roundId: string, firstGolferId: string, name?: string, roundDate?: Timestamp): Promise<string> {
     const existingSnap = await getDocs(groupsPath(roundId))
-    const autoName = name ?? `Group ${existingSnap.size + 1}`
+    const groupIndex = existingSnap.size
+    const autoName = name ?? (roundDate ? groupTeeTime(roundDate, groupIndex) : `Group ${groupIndex + 1}`)
     const profile = await userService.getProfile(firstGolferId)
     const ref = await addDoc(groupsPath(roundId), {
       roundId,
@@ -78,18 +87,23 @@ export const groupService = {
     return { groupId: snap.id, ...snap.data() } as Group
   },
 
+  async getGroupsForRound(roundId: string): Promise<Group[]> {
+    const snap = await getDocs(groupsPath(roundId))
+    return snap.docs.map((d) => ({ groupId: d.id, ...d.data() }) as Group)
+  },
+
   onGroupSnapshot(roundId: string, groupId: string, callback: (group: Group | null) => void): () => void {
     return onSnapshot(groupDocPath(roundId, groupId), (snap) => {
       callback(snap.exists() ? ({ groupId: snap.id, ...snap.data() } as Group) : null)
     })
   },
 
-  onGroupsSnapshot(roundId: string, callback: (groups: Group[]) => void): () => void {
+  onGroupsSnapshot(roundId: string, callback: (groups: Group[]) => void, roundDate?: Timestamp): () => void {
     return onSnapshot(groupsPath(roundId), (snap) => {
       const groups = snap.docs.map((d) => ({ groupId: d.id, ...d.data() }) as Group)
       groups.sort((a, b) => (a.createdAt > b.createdAt ? 1 : -1))
       groups.forEach((g, i) => {
-        if (!g.name) g.name = `Group ${i + 1}`
+        if (!g.name) g.name = roundDate ? groupTeeTime(roundDate, i) : `Group ${i + 1}`
       })
       callback(groups)
     })
@@ -312,7 +326,7 @@ export const groupService = {
         if (!profile) continue
         const handicapIndex = round.eventId
           ? (eventHandicaps[golferId] ?? 0)
-          : (profile.teeSheetHandicap ?? 0)
+          : (round.roundHandicaps?.[golferId] ?? profile.teeSheetHandicap ?? 0)
         const rawCourseHandicap = calculateCourseHandicap(handicapIndex, tee.slope, tee.rating, tee.par)
         const courseHandicap = applyHandicapPercent(rawCourseHandicap, handicapPercent)
         const strokeAllocation = buildStrokeAllocation(courseHandicap, tee.holes)

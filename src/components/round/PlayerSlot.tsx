@@ -43,7 +43,7 @@ export function PlayerSlot({ golferId, isCreator = false, fallbackName, handicap
       <div className="flex-1 min-w-0">
         <p className="font-medium text-brand">{displayName ?? 'Loading...'}</p>
         <p className="text-xs text-muted">
-          {`HCP: ${displayHandicap != null ? formatHandicap(displayHandicap) : '—'}`}
+          {`HCP: ${displayHandicap != null ? formatHandicap(displayHandicap) : '-'}`}
           {isCreator && <span className="ml-2 text-brand">Host</span>}
         </p>
       </div>

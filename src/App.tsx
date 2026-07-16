@@ -28,6 +28,7 @@ import { RoundSummaryPage } from '@/pages/RoundSummaryPage'
 import { PlayerScorecardPage } from '@/pages/PlayerScorecardPage'
 import { CreateEventPage } from '@/pages/CreateEventPage'
 import { EventDetailPage } from '@/pages/EventDetailPage'
+import { BestInShowPage } from '@/pages/BestInShowPage'
 import { MyRoundsPage } from '@/pages/MyRoundsPage'
 import { MyScoresPage } from '@/pages/MyScoresPage'
 import { MyEventsPage } from '@/pages/MyEventsPage'
@@ -35,6 +36,7 @@ import { MyBetsPage } from '@/pages/MyBetsPage'
 import { CourseListPage } from '@/pages/CourseListPage'
 import { CourseDetailPage } from '@/pages/CourseDetailPage'
 import { ProfilePage } from '@/pages/ProfilePage'
+import { GolferCardPage } from '@/pages/GolferCardPage'
 import { AdminPage } from '@/pages/admin/AdminPage'
 import { AdminUsersPage } from '@/pages/admin/AdminUsersPage'
 import { AdminRoundsPage } from '@/pages/admin/AdminRoundsPage'
@@ -88,6 +90,7 @@ export default function App() {
 
             <Route path="/events/new" element={<ProtectedRoute><CreateEventPage /></ProtectedRoute>} />
             <Route path="/events/:eventId" element={<ProtectedRoute><EventDetailPage /></ProtectedRoute>} />
+            <Route path="/events/:eventId/best-in-show" element={<ProtectedRoute><BestInShowPage /></ProtectedRoute>} />
 
             <Route path="/my-rounds" element={<ProtectedRoute><MyRoundsPage /></ProtectedRoute>} />
             <Route path="/my-scores" element={<ProtectedRoute><MyScoresPage /></ProtectedRoute>} />
@@ -99,6 +102,7 @@ export default function App() {
             <Route path="/courses/:courseId" element={<ProtectedRoute><CourseDetailPage /></ProtectedRoute>} />
 
             <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+            <Route path="/golfer/:uid" element={<ProtectedRoute><GolferCardPage /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminPage /></ProtectedRoute>} />
             <Route path="/admin/users" element={<ProtectedRoute requireAdmin><AdminUsersPage /></ProtectedRoute>} />
             <Route path="/admin/rounds" element={<ProtectedRoute requireAdmin><AdminRoundsPage /></ProtectedRoute>} />

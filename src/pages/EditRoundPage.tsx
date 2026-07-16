@@ -21,6 +21,8 @@ export function EditRoundPage() {
   const { courses } = useCourses()
   const navigate = useNavigate()
   const [error, setError] = useState('')
+  const [rules, setRules] = useState('')
+  const [previewRules, setPreviewRules] = useState(false)
   const [match, setMatch] = useState<MatchFormValues | null>(null)
   const [roundMembers, setRoundMembers] = useState<{ uid: string; displayName: string; handicap: number | null }[]>([])
 
@@ -45,6 +47,7 @@ export function EditRoundPage() {
       scoringFormat: round.scoringFormat,
       isPrivate: round.isPrivate,
     })
+    setRules(round.rules ?? '')
     setMatch(round.match
       ? {
           teamFormat: round.match.teamFormat,
@@ -108,8 +111,19 @@ export function EditRoundPage() {
         date: Timestamp.fromDate(dateTimeFromFields(data.date, data.time || undefined)),
         roundType: round.roundType,
         isPrivate: data.isPrivate,
+        ...(rules.trim() ? { rules: rules.trim() } : { rules: '' }),
         ...(round.wager != null ? { wager: round.wager } : {}),
-        ...(match != null ? { match } : {}),
+        ...(match != null ? {
+          match: {
+            teamFormat: match.teamFormat,
+            scoring: match.scoring,
+            matchType: match.matchType,
+            ...(match.handicapPercent != null ? { handicapPercent: match.handicapPercent } : {}),
+            ...(match.teamA != null ? { teamA: match.teamA } : {}),
+            ...(match.teamB != null ? { teamB: match.teamB } : {}),
+            ...(match.foursomes != null ? { foursomes: match.foursomes } : {}),
+          }
+        } : {}),
       })
       if (match?.foursomes && match.foursomes.length > 0) {
         await groupService.applyMatchFoursomes(round.roundId, match.foursomes)
@@ -195,6 +209,58 @@ export function EditRoundPage() {
           ) : (
             <MatchForm value={match} onChange={setMatch} roundMembers={roundMembers} />
           )}
+          <div className="flex flex-col gap-1">
+            <label className="text-sm font-medium text-brand">Pre-Round Rules / Announcements</label>
+            <textarea
+              value={rules}
+              onChange={(e) => setRules(e.target.value)}
+              placeholder={"Each line becomes a separate rule item shown to players before scoring.\ne.g.\nNo mulligans\nReady golf in effect\nHandicaps are stroke index based"}
+              rows={5}
+              className="w-full rounded-lg border border-card-border bg-card-bg px-3 py-2 text-sm text-brand focus:outline-none focus:border-brand resize-none"
+            />
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-muted">Leave blank to show no rules modal.</p>
+              {rules.trim() && (
+                <button
+                  type="button"
+                  onClick={() => setPreviewRules(true)}
+                  className="text-xs text-brand hover:underline"
+                >
+                  Preview
+                </button>
+              )}
+            </div>
+          </div>
+          {previewRules && (() => {
+            const items = rules.trim().split('\n').filter((l) => l.trim())
+            return (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
+                <div className="w-full max-w-lg bg-white border border-card-border rounded-2xl flex flex-col overflow-hidden max-h-[85vh]">
+                  <div className="bg-brand px-5 py-4 shrink-0">
+                    <p className="text-xs text-white/60 uppercase tracking-widest font-semibold mb-0.5">Preview</p>
+                    <h2 className="text-xl font-extrabold text-white">Pre-Round Rules</h2>
+                  </div>
+                  <div className="overflow-y-auto px-5 py-4 flex flex-col gap-3">
+                    {items.map((rule, i) => (
+                      <div key={i} className="flex items-start gap-3">
+                        <span className="w-6 h-6 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
+                        <p className="text-sm text-brand leading-relaxed">{rule.trim()}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="px-5 py-4 border-t border-card-border shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewRules(false)}
+                      className="w-full h-11 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-sm transition-colors"
+                    >
+                      Close Preview
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )
+          })()}
           <div className="flex gap-2 mt-2">
             <Button type="submit" loading={isSubmitting} className="flex-1">
               Save Changes

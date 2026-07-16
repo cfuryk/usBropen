@@ -156,6 +156,13 @@ export const roundService = {
     await updateDoc(doc(db, 'rounds', roundId), { ...data, updatedAt: serverTimestamp() })
   },
 
+  async setRoundHandicap(roundId: string, uid: string, handicap: number): Promise<void> {
+    await updateDoc(doc(db, 'rounds', roundId), {
+      [`roundHandicaps.${uid}`]: handicap,
+      updatedAt: serverTimestamp(),
+    })
+  },
+
   async deleteRound(roundId: string): Promise<void> {
     // Delete group subcollections first (while round doc still exists for rules evaluation)
     const groupsSnap = await getDocs(collection(db, 'rounds', roundId, 'groups'))

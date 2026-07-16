@@ -464,7 +464,7 @@ export function MatchForm({ value, onChange, roundMembers = [] }: Props) {
           {(assignedA.length > 0 || assignedB.length > 0) && (() => {
             const avg = (members: RoundMember[]) => {
               const hcps = members.map((m) => m.handicap).filter((h): h is number => h != null)
-              return hcps.length > 0 ? (hcps.reduce((s, h) => s + h, 0) / hcps.length).toFixed(1) : '—'
+              return hcps.length > 0 ? (hcps.reduce((s, h) => s + h, 0) / hcps.length).toFixed(1) : '-'
             }
             return (
               <div className="grid grid-cols-2 gap-2">

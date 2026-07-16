@@ -128,6 +128,17 @@ export const golferScoreService = {
     )
   },
 
+  async getScoresForUser(golferId: string): Promise<GolferScore[]> {
+    const snap = await getDocs(
+      query(
+        collection(db, 'scores'),
+        where('golferId', '==', golferId),
+        orderBy('date', 'desc'),
+      )
+    )
+    return snap.docs.map((d) => d.data() as GolferScore)
+  },
+
   async updateScore(scoreId: string, data: Partial<Pick<GolferScore, 'grossScore' | 'netScore'>>): Promise<void> {
     await updateDoc(doc(db, 'scores', scoreId), { ...data })
   },

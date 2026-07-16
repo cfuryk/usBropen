@@ -13,7 +13,7 @@ export function AdminUsersPage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    userService.listAllUsers().then((u) => { setUsers(u); setLoading(false) })
+    userService.listAllUsers().then((u) => { setUsers(u.sort((a, b) => a.displayName.localeCompare(b.displayName))); setLoading(false) })
   }, [])
 
   async function handleToggleAdmin(uid: string, isAdmin: boolean) {

@@ -85,9 +85,13 @@ export interface Round {
   memberIds: string[]
   /** For two_team rounds: maps uid -> 'A' | 'B' */
   teamAssignments: Record<string, 'A' | 'B'> | null
+  /** Per-player handicap index overrides for standalone rounds. uid → handicap index. */
+  roundHandicaps?: Record<string, number>
   simpleGrossScore?: number
   /** Optional wager amount per person in dollars. 0 or undefined means no wager. */
   wager?: number
+  /** Admin-authored rules/announcements shown to players before scoring. Each line is one item. */
+  rules?: string
   /** Optional match/game configuration layered on top of the round's scores. */
   match?: Match
   /** @deprecated moved to Group */

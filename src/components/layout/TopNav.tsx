@@ -153,6 +153,13 @@ export function TopNav() {
                   >
                     My Scores
                   </Link>
+                  <Link
+                    to={`/golfer/${currentUser.uid}`}
+                    onClick={() => setOpen(false)}
+                    className="block px-4 py-2 text-sm text-brand hover:bg-card-bg"
+                  >
+                    My Golfer Card
+                  </Link>
                   {userProfile?.isAdmin && (
                     <Link
                       to="/admin"

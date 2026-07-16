@@ -22,7 +22,7 @@ function nassauSegmentLabel(
 ): string {
   const { leaders, playerScores } = nassauSegmentStatus(bet.participantIds, scores, segment, useNet)
   const myScore = playerScores[uid]
-  if (myScore === null) return '—'
+  if (myScore === null) return '-'
   const isLeading = leaders.includes(uid)
   const isTied = leaders.length > 1
   if (isTied && isLeading) return 'Tied'
@@ -44,7 +44,7 @@ function challengeStanding(
   uid: string,
 ): string {
   const myScore = scores[uid]
-  if (!myScore || myScore.scores.length === 0) return '—'
+  if (!myScore || myScore.scores.length === 0) return '-'
   const myTotal = useNet
     ? myScore.scores.reduce((s, h) => s + h.netScore, 0)
     : myScore.scores.reduce((s, h) => s + h.grossScore, 0)
@@ -58,7 +58,7 @@ function challengeStanding(
         : sc.scores.reduce((s, h) => s + h.grossScore, 0)
     })
     .filter((v): v is number => v !== null)
-  if (others.length === 0) return '—'
+  if (others.length === 0) return '-'
   const best = Math.min(...others)
   if (myTotal < best) return 'Leading'
   if (myTotal === best) return 'Tied'
@@ -172,7 +172,7 @@ export function ActiveBetsPanel({ roundId, uid, groupId }: Props) {
                 const useNet = bet.type === 'NASSAU_NET' || bet.type === 'STROKE_NET' || bet.type === 'MATCH_NET' || bet.type === 'SKINS_NET'
 
                 // Hammer running net from current user's perspective
-                let hammerLabel = '—'
+                let hammerLabel = '-'
                 let hammerColor = 'text-muted'
                 if (isHammer && bet.hammerConfig) {
                   const cfg = bet.hammerConfig
@@ -189,7 +189,7 @@ export function ActiveBetsPanel({ roundId, uid, groupId }: Props) {
                 }
 
                 // Skins: live estimate from skinsResult or compute from current scores
-                let skinsLabel = '—'
+                let skinsLabel = '-'
                 let skinsColor = 'text-muted'
                 if (isSkins) {
                   if (bet.skinsResult) {
@@ -235,13 +235,13 @@ export function ActiveBetsPanel({ roundId, uid, groupId }: Props) {
                 }
 
                 // Match Play running score from current user's perspective
-                let matchLabel = '—'
+                let matchLabel = '-'
                 let matchColor = 'text-muted'
                 if (isMatch && bet.matchPlayers) {
                   const mp = bet.matchPlayers
                   const { aWins, bWins, holesPlayed, matchStatus } = computeMatchScore(mp.sideA, mp.sideB, scores, useNet)
                   if (holesPlayed === 0) {
-                    matchLabel = '—'
+                    matchLabel = '-'
                   } else {
                     const myOnA = mp.sideA.includes(uid)
                     const myOnB = mp.sideB.includes(uid)
@@ -288,7 +288,7 @@ export function ActiveBetsPanel({ roundId, uid, groupId }: Props) {
                       <span className={`text-xs font-medium ml-auto shrink-0 ${
                         challengeStanding(bet, scores, useNet, uid) === 'Leading' ? 'text-green-400'
                         : challengeStanding(bet, scores, useNet, uid) === 'Tied' ? 'text-muted'
-                        : challengeStanding(bet, scores, useNet, uid) === '—' ? 'text-muted'
+                        : challengeStanding(bet, scores, useNet, uid) === '-' ? 'text-muted'
                         : 'text-danger'
                       }`}>
                         {challengeStanding(bet, scores, useNet, uid)}

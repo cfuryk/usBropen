@@ -615,9 +615,9 @@ export function CreateSideBetModal({ roundId, members, groupMembers, groupId, cu
               </div>
               <div className="flex gap-2 text-xs text-muted px-1">
                 <span className="text-blue-600 font-semibold">Side A:</span>
-                <span>{sideA.map(getName).join(', ') || '—'}</span>
+                <span>{sideA.map(getName).join(', ') || '-'}</span>
                 <span className="text-brand font-semibold ml-2">Side B:</span>
-                <span>{sideB.map(getName).join(', ') || '—'}</span>
+                <span>{sideB.map(getName).join(', ') || '-'}</span>
               </div>
             </div>
           )}
@@ -689,9 +689,9 @@ export function CreateSideBetModal({ roundId, members, groupMembers, groupId, cu
               </div>
               <div className="flex gap-2 text-xs text-muted px-1">
                 <span className="text-blue-600 font-semibold">Side A:</span>
-                <span>{matchSideA.map(getName).join(', ') || '—'}</span>
+                <span>{matchSideA.map(getName).join(', ') || '-'}</span>
                 <span className="text-brand font-semibold ml-2">Side B:</span>
-                <span>{matchSideB.map(getName).join(', ') || '—'}</span>
+                <span>{matchSideB.map(getName).join(', ') || '-'}</span>
               </div>
             </div>
           )}

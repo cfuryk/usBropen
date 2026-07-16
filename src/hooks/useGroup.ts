@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { groupService } from '@/services/groupService'
 import type { Group } from '@/types'
+import type { Timestamp } from 'firebase/firestore'
 
 export function useGroup(roundId: string, groupId: string) {
   const [group, setGroup] = useState<Group | null>(null)
@@ -18,7 +19,7 @@ export function useGroup(roundId: string, groupId: string) {
   return { group, loading }
 }
 
-export function useGroups(roundId: string) {
+export function useGroups(roundId: string, roundDate?: Timestamp) {
   const [groups, setGroups] = useState<Group[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -27,9 +28,9 @@ export function useGroups(roundId: string) {
     const unsub = groupService.onGroupsSnapshot(roundId, (gs) => {
       setGroups(gs)
       setLoading(false)
-    })
+    }, roundDate)
     return unsub
-  }, [roundId])
+  }, [roundId, roundDate?.seconds])
 
   return { groups, loading }
 }

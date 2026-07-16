@@ -20,6 +20,7 @@ interface Props {
   isScramble?: boolean
   memberProfiles?: Record<string, UserProfile>
   eventHandicaps?: Record<string, number>
+  allMemberIds?: string[]
 }
 
 interface Selection {
@@ -33,7 +34,7 @@ function getHandicap(uid: string, profiles: Record<string, UserProfile>, eventHa
   return profiles[uid]?.teeSheetHandicap ?? null
 }
 
-export function ManageGroupsModal({ roundId, groups, onClose, isScramble, memberProfiles = {}, eventHandicaps }: Props) {
+export function ManageGroupsModal({ roundId, groups, onClose, isScramble, memberProfiles = {}, eventHandicaps, allMemberIds }: Props) {
   const [profiles, setProfiles] = useState<Record<string, UserProfile>>(memberProfiles)
   const [selected, setSelected] = useState<Selection | null>(null)
   const [swapping, setSwapping] = useState(false)
@@ -82,9 +83,18 @@ export function ManageGroupsModal({ roundId, groups, onClose, isScramble, member
 
     setSwapping(true)
     try {
-      await groupService.swapGolfers(roundId, selected, { golferId, groupId })
+      const selIsUnassigned = selected.groupId === '__unassigned__'
+      const tapIsUnassigned = groupId === '__unassigned__'
+
+      if (selIsUnassigned && !tapIsUnassigned) {
+        // Move unassigned player into the tapped group
+        await groupService.addGolferToGroup(roundId, groupId, selected.golferId)
+      } else if (!selIsUnassigned && !tapIsUnassigned) {
+        await groupService.swapGolfers(roundId, selected, { golferId, groupId })
+      }
+      // Unassigned → unassigned or group → unassigned: no-op
     } catch {
-      setError('Failed to swap players.')
+      setError('Failed to move player.')
     } finally {
       setSwapping(false)
       setSelected(null)
@@ -110,12 +120,34 @@ export function ManageGroupsModal({ roundId, groups, onClose, isScramble, member
     setError('')
     setSelected(null)
     try {
-      const allUids = groups.flatMap((g) => g.golferIds)
+      // Include all members — those in groups + unassigned
+      const assignedUids = new Set(groups.flatMap((g) => g.golferIds))
+      const unassignedUids = (allMemberIds ?? []).filter((uid) => !assignedUids.has(uid))
+      const allUids = [...groups.flatMap((g) => g.golferIds), ...unassignedUids]
       const members = allUids.map((uid) => ({ uid, handicap: getHandicap(uid, profiles, eventHandicaps) }))
-      const newAssignments = buildBalancedGroups(members, groups.length)
+
+      // Use enough groups to keep max 4 per group, min existing group count
+      const targetGroups = Math.max(groups.length, Math.ceil(allUids.length / 4))
+      const newAssignments = buildBalancedGroups(members, targetGroups)
+
+      // Rebalance existing groups — if we need more groups, create them first
+      const existingGroupIds = groups.map((g) => g.groupId)
+      if (targetGroups > groups.length) {
+        for (let i = groups.length; i < targetGroups; i++) {
+          const firstUid = newAssignments[i]?.[0]
+          if (firstUid) {
+            await groupService.createGroup(roundId, firstUid)
+          }
+        }
+        // Fetch updated groups after creation
+        setError('New groups created — reopen to rebalance all.')
+        setGenerating(false)
+        return
+      }
+
       await groupService.rebalanceGroups(
         roundId,
-        groups.map((g, i) => ({ groupId: g.groupId, golferIds: newAssignments[i] ?? [] })),
+        existingGroupIds.map((groupId, i) => ({ groupId, golferIds: newAssignments[i] ?? [] })),
       )
     } catch {
       setError('Failed to generate groups.')
@@ -158,8 +190,8 @@ export function ManageGroupsModal({ roundId, groups, onClose, isScramble, member
             </div>
             <p className="text-xs text-muted">
               {selected
-                ? `${profiles[selected.golferId]?.displayName ?? '…'} selected — tap another player to swap`
-                : 'Tap a player to select, then tap another to swap'}
+                ? `${profiles[selected.golferId]?.displayName ?? '…'} selected — tap a group player to swap or assign`
+                : 'Tap a player to select, then tap another to swap or assign'}
             </p>
           </div>
           <div className="flex items-center gap-2 ml-3 shrink-0">
@@ -285,6 +317,41 @@ export function ManageGroupsModal({ roundId, groups, onClose, isScramble, member
               </div>
             )
           })}
+
+          {/* Unassigned members — in memberIds but not in any group */}
+          {(() => {
+            const assignedIds = new Set(groups.flatMap((g) => g.golferIds))
+            const unassigned = (allMemberIds ?? []).filter((uid) => !assignedIds.has(uid))
+            if (unassigned.length === 0) return null
+            return (
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3">
+                <p className="text-xs font-semibold text-amber-700 uppercase tracking-wide mb-2">
+                  Not yet assigned ({unassigned.length})
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {unassigned.map((uid) => {
+                    const isSelected = selected?.golferId === uid
+                    return (
+                      <button
+                        key={uid}
+                        type="button"
+                        onClick={() => handleTap(uid, '__unassigned__')}
+                        disabled={swapping || generating}
+                        className={[
+                          'px-3 py-2 rounded-lg text-xs font-semibold truncate transition-colors text-left flex flex-col gap-0.5',
+                          isSelected ? 'ring-2 ring-offset-1' : 'bg-white border border-amber-200 text-brand hover:bg-amber-50',
+                          swapping || generating ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer',
+                        ].join(' ')}
+                        style={isSelected ? { backgroundColor: '#C4B47A', color: '#1a1a1a' } : undefined}
+                      >
+                        {profiles[uid]?.displayName ?? '…'}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })()}
         </div>
 
         <div className="p-4 border-t border-card-border shrink-0">

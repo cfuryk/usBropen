@@ -132,11 +132,11 @@ export function MatchScoreSummary({ match, groups, allScores, holes, useNet, rou
             <div className="flex gap-3">
               <div className={`flex-1 rounded-xl p-3 text-center border-2 ${leadingTeam === 'A' ? 'border-brand bg-brand/20' : 'border-brand/30 bg-brand/20'}`}>
                 <p className="text-xs font-semibold uppercase tracking-wide mb-1 text-brand">Team A</p>
-                <p className="text-3xl font-black text-brand">{scoreA > 0 ? scoreA : '—'}</p>
+                <p className="text-3xl font-black text-brand">{scoreA > 0 ? scoreA : '-'}</p>
               </div>
               <div className={`flex-1 rounded-xl p-3 text-center border-2 ${leadingTeam === 'B' ? 'border-danger bg-danger/20' : 'border-danger/30 bg-danger/20'}`}>
                 <p className="text-xs font-semibold uppercase tracking-wide mb-1 text-danger">Team B</p>
-                <p className="text-3xl font-black text-danger">{scoreB > 0 ? scoreB : '—'}</p>
+                <p className="text-3xl font-black text-danger">{scoreB > 0 ? scoreB : '-'}</p>
               </div>
             </div>
           )}

@@ -83,7 +83,7 @@ export function GroupCard({ group, roundId, memberProfiles = {}, courseHandicaps
                   key={uid ?? `empty-${ci}-${ri}`}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold truncate min-w-0 ${slotClass(uid)}`}
                 >
-                  {uid ? (memberProfiles[uid]?.displayName ?? '…') : <span className="select-none">—</span>}
+                  {uid ? (memberProfiles[uid]?.displayName ?? '…') : <span className="select-none">-</span>}
                 </div>
               ))}
             </div>

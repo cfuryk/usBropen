@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -11,6 +11,7 @@ import { CourseSelector } from '@/components/course/CourseSelector'
 import { localDateFromString } from '@/lib/formatters'
 import { golferScoreService } from '@/services/golferScoreService'
 import { userService } from '@/services/userService'
+import type { UserProfile } from '@/types'
 
 const schema = z.object({
   courseId: z.string().min(1, 'Select a course'),
@@ -26,6 +27,19 @@ export function SimpleScorePage() {
   const { courses } = useCourses()
   const navigate = useNavigate()
   const [error, setError] = useState('')
+  const [allUsers, setAllUsers] = useState<UserProfile[]>([])
+  const [targetUid, setTargetUid] = useState<string>('')
+  const isAdmin = userProfile?.isAdmin ?? false
+
+  useEffect(() => {
+    if (!currentUser) return
+    setTargetUid(currentUser.uid)
+    if (isAdmin) {
+      userService.listAllUsers().then((users) => {
+        setAllUsers(users.sort((a, b) => a.displayName.localeCompare(b.displayName)))
+      })
+    }
+  }, [currentUser?.uid, isAdmin])
 
   const { register, handleSubmit, watch, control, setValue, formState: { errors, isSubmitting } } =
     useForm<FormValues>({
@@ -48,11 +62,20 @@ export function SimpleScorePage() {
         return
       }
 
+      const golferId = targetUid || currentUser.uid
+      const golfer = isAdmin && targetUid !== currentUser.uid
+        ? allUsers.find((u) => u.uid === golferId)
+        : userProfile
+      if (!golfer) {
+        setError('Selected golfer not found.')
+        return
+      }
+
       const roundDate = Timestamp.fromDate(localDateFromString(data.date))
 
       await golferScoreService.addScoreFromSimple({
-        golferId: currentUser.uid,
-        golferName: userProfile.displayName,
+        golferId,
+        golferName: golfer.displayName,
         roundId: null,
         courseId: data.courseId,
         courseName: course.name,
@@ -64,7 +87,7 @@ export function SimpleScorePage() {
         slope: tee.slope,
       })
 
-      await userService.recalculateHandicap(currentUser.uid)
+      await userService.recalculateHandicap(golferId)
       navigate('/my-scores')
     } catch (e) {
       console.error('SimpleScorePage error:', e)
@@ -78,6 +101,23 @@ export function SimpleScorePage() {
       <Card className="p-4">
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           {error && <Alert message={error} />}
+
+          {isAdmin && allUsers.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <label className="text-sm font-medium text-brand">Golfer</label>
+              <select
+                value={targetUid}
+                onChange={(e) => setTargetUid(e.target.value)}
+                className="w-full rounded-lg border border-card-border bg-card-bg px-3 py-2 text-sm text-brand focus:outline-none focus:border-brand"
+              >
+                {allUsers.map((u) => (
+                  <option key={u.uid} value={u.uid}>
+                    {u.displayName}{u.uid === currentUser?.uid ? ' (you)' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <Controller
             name="courseId"

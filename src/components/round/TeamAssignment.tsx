@@ -58,7 +58,7 @@ export function TeamAssignment({ group, profiles, onSave, saving = false }: Prop
               label === 'B' ? 'bg-blue-500 text-white' :
               'bg-gray-600 text-gray-400'
             }`}>
-              {label ?? '—'}
+              {label ?? '-'}
             </span>
           </button>
         )

@@ -201,7 +201,7 @@ export function MyBetsPage() {
                   const date = round.date?.toDate()
                   const dateStr = date
                     ? date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-                    : '—'
+                    : '-'
 
                   let moneyEl: React.ReactNode
                   if (net === null) {
@@ -250,7 +250,7 @@ export function MyBetsPage() {
                   const date = round?.date?.toDate()
                   const dateStr = date
                     ? date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-                    : '—'
+                    : '-'
 
                   let moneyEl: React.ReactNode
                   if (bet.status === 'settled') {
@@ -277,7 +277,7 @@ export function MyBetsPage() {
                           {BET_TYPE_LABELS[bet.type]}
                         </span>
                         <span className="text-xs text-muted truncate">
-                          {round?.courseName ?? '—'}
+                          {round?.courseName ?? '-'}
                         </span>
                         <span className="text-xs text-muted">{dateStr}</span>
                       </div>

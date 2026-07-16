@@ -75,6 +75,7 @@ export function ScorecardPage() {
     const [holeInitialised, setHoleInitialised] = useState(false)
     const startingRef = useRef(false)
     const [activeTab, setActiveTab] = useState<TabKey>(getInitialTab)
+    const [showRules, setShowRules] = useState(false)
     // Snapshot of gross score for each hole at the time we navigated to it
     const holeSnapshotRef = useRef<Record<number, number | null>>({})
     // UID of the leaderboard leader at the last hole change — to detect leader changes
@@ -97,6 +98,15 @@ export function ScorecardPage() {
             groupService.startGroup(roundId!, groupId!).catch(() => { startingRef.current = false })
         }
     }, [ctx, roundId, groupId])
+
+    // Show rules modal once per round per device
+    useEffect(() => {
+        if (!ctx?.round.rules?.trim()) return
+        const key = `rules-seen-${roundId}`
+        try {
+            if (!localStorage.getItem(key)) setShowRules(true)
+        } catch { /* ignore */ }
+    }, [ctx?.round.rules, roundId])
 
     // Scramble lock: claim on mount, release on unmount
     useEffect(() => {
@@ -338,8 +348,41 @@ export function ScorecardPage() {
     // If stored tab is not valid for this round type, fall back to scoring
     const validTab = tabs.some((t) => t.key === activeTab) ? activeTab : 'scoring'
 
+    function dismissRules() {
+        try { localStorage.setItem(`rules-seen-${roundId}`, '1') } catch { /* ignore */ }
+        setShowRules(false)
+    }
+
+    const ruleItems = ctx?.round.rules?.trim().split('\n').filter((l) => l.trim()) ?? []
+
     return (
         <div className="flex flex-col gap-0 -mt-4">
+            {showRules && ruleItems.length > 0 && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
+                    <div className="w-full max-w-lg bg-white border border-card-border rounded-2xl flex flex-col overflow-hidden max-h-[85vh]">
+                        <div className="bg-brand px-5 py-4 shrink-0">
+                            <p className="text-xs text-white/60 uppercase tracking-widest font-semibold mb-0.5">{ctx?.round.name}</p>
+                            <h2 className="text-xl font-extrabold text-white">Pre-Round Rules</h2>
+                        </div>
+                        <div className="overflow-y-auto px-5 py-4 flex flex-col gap-3">
+                            {ruleItems.map((rule, i) => (
+                                <div key={i} className="flex items-start gap-3">
+                                    <span className="w-6 h-6 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
+                                    <p className="text-sm text-brand leading-relaxed">{rule.trim()}</p>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="px-5 py-4 border-t border-card-border shrink-0">
+                            <button
+                                onClick={dismissRules}
+                                className="w-full h-11 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-sm transition-colors"
+                            >
+                                Got It — Let's Play
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
             <TabBar tabs={tabs} active={validTab} onChange={handleTabChange} />
 
             <div className="flex flex-col gap-4 pt-4">

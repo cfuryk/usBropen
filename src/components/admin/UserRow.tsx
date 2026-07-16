@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { UserProfile } from '@/types'
 import { Button } from '@/components/ui'
 import { formatHandicap } from '@/lib/formatters'
@@ -32,17 +33,25 @@ export function UserRow({ user, isSelf, onToggleAdmin, onToggleScramble }: Props
             <p className="text-xs text-muted">{user.email}</p>
             <p className="text-xs text-muted">
               HCP: <span className="text-brand font-medium">
-                {user.teeSheetHandicap != null ? formatHandicap(user.teeSheetHandicap) : '—'}
+                {user.teeSheetHandicap != null ? formatHandicap(user.teeSheetHandicap) : '-'}
               </span>
             </p>
           </div>
-          <Button
-            variant={user.isAdmin ? 'danger' : 'secondary'}
-            size="sm"
-            onClick={handleClick}
-          >
-            {user.isAdmin ? 'Remove Admin' : 'Make Admin'}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Link
+              to={`/golfer/${user.uid}`}
+              className="inline-flex items-center px-2 h-7 rounded-lg border border-card-border text-xs font-semibold text-brand hover:bg-card-bg transition-colors"
+            >
+              View Card
+            </Link>
+            <Button
+              variant={user.isAdmin ? 'danger' : 'secondary'}
+              size="sm"
+              onClick={handleClick}
+            >
+              {user.isAdmin ? 'Remove Admin' : 'Make Admin'}
+            </Button>
+          </div>
         </div>
         <div className="flex items-center justify-between">
           <span className="text-xs text-muted">Summer Scramble Series</span>

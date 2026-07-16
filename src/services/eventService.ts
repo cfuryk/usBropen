@@ -194,4 +194,18 @@ export const eventService = {
       }
     )
   },
+
+  async castBestInShowVote(eventId: string, voterUid: string, nomineeName: string): Promise<void> {
+    await updateDoc(doc(db, 'events', eventId), {
+      [`bestInShowVotes.${voterUid}`]: nomineeName,
+      updatedAt: serverTimestamp(),
+    })
+  },
+
+  async lockBestInShow(eventId: string): Promise<void> {
+    await updateDoc(doc(db, 'events', eventId), {
+      bestInShowLocked: true,
+      updatedAt: serverTimestamp(),
+    })
+  },
 }

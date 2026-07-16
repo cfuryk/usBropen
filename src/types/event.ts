@@ -15,6 +15,8 @@ export interface GolfEvent {
   handicaps: Record<string, number>
   pendingHandicaps?: Record<string, number>
   linkedParticipants?: Record<string, string>  // email_key → uid
+  bestInShowVotes?: Record<string, string>      // voterUid → nomineeName
+  bestInShowLocked?: boolean
   isPrivate: boolean
   date: Timestamp
   endDate: Timestamp | null
