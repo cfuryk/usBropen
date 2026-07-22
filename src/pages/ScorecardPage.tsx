@@ -20,6 +20,7 @@ import { RoundChat } from '@/components/scorecard/RoundChat'
 import { HammerBetBar } from '@/components/scorecard/HammerBetBar'
 import { ActiveBetsPanel } from '@/components/sideBets/ActiveBetsPanel'
 import { useSideBets } from '@/hooks/useSideBets'
+import { bbMatchPlayHoleStatus, matchStatusLabel } from '@/lib/scoring'
 import { TabBar, Spinner } from '@/components/ui'
 import type { Score, Group, Hole } from '@/types'
 
@@ -424,6 +425,32 @@ export function ScorecardPage() {
                                 isLocked={isMyScoreLocked}
                             />
                         )}
+                        {/* BB match play status bar — shown on scoring tab for match rounds */}
+                        {!isMyScoreLocked && !isScramble && round.match?.matchType === 'BEST_BALL' && (() => {
+                            const myGroup = allGroups.find((g) => g.groupId === groupId)
+                            if (!myGroup) return null
+                            const teamA = myGroup.teams?.teamA ?? []
+                            const teamB = myGroup.teams?.teamB ?? []
+                            if (teamA.length === 0 && teamB.length === 0) return null
+                            const groupScores = allRoundScores.filter((s) => myGroup.golferIds.includes(s.golferId))
+                            const { aUp, holesPlayed } = bbMatchPlayHoleStatus(teamA, teamB, groupScores, tee.holes, isNetRound)
+                            if (holesPlayed === 0) return null
+                            const iAmTeamA = teamA.includes(uid)
+                            const myAUp = iAmTeamA ? aUp : -aUp
+                            const label = matchStatusLabel(myAUp, holesPlayed, tee.holes.length)
+                            const isWinning = myAUp > 0
+                            const isLosing = myAUp < 0
+                            const barColor = isWinning ? 'bg-green-600/20 border-green-600/40 text-green-600'
+                                : isLosing ? 'bg-danger/20 border-danger/40 text-danger'
+                                : 'bg-brand/10 border-brand/20 text-brand'
+                            return (
+                                <div className={`flex items-center justify-between px-4 py-2 rounded-xl border text-sm font-semibold ${barColor}`}>
+                                    <span>Match</span>
+                                    <span>{label}</span>
+                                    <span className="text-xs font-normal opacity-70">Thru {holesPlayed}</span>
+                                </div>
+                            )
+                        })()}
                         {!isSoloRound && (
                             <RoundChat roundId={roundId!} uid={currentUser!.uid} displayName={chatDisplayName} className="flex-1" />
                         )}
