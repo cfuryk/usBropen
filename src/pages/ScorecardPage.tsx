@@ -232,7 +232,7 @@ export function ScorecardPage() {
     }
 
     function getSoleLeader(holes: Hole[], useNet: boolean): string | null {
-        if (isScramble || round.match) return null
+        if (isScramble || round.match || round.roundType === 'TWO_TEAM_BB_MATCH_GROSS' || round.roundType === 'TWO_TEAM_BB_MATCH_NET') return null
         const vsPar = (sc: Score) => sc.scores.reduce((sum, hs) => {
             const h = holes.find((hole) => hole.number === hs.hole)
             return sum + (h ? (useNet ? hs.netScore : hs.grossScore) - h.par : 0)
@@ -450,9 +450,10 @@ export function ScorecardPage() {
                                 groupId={groupId!}
                             />
                         )}
-                        {!isScramble && round.match && (
+                        {!isScramble && (round.match || round.roundType === 'TWO_TEAM_BB_MATCH_GROSS' || round.roundType === 'TWO_TEAM_BB_MATCH_NET') && (
                             <MatchScoreSummary
                                 match={round.match}
+                                isBBMatchRound={!round.match && (round.roundType === 'TWO_TEAM_BB_MATCH_GROSS' || round.roundType === 'TWO_TEAM_BB_MATCH_NET')}
                                 groups={allGroups}
                                 allScores={allRoundScores}
                                 holes={tee.holes}
@@ -462,7 +463,7 @@ export function ScorecardPage() {
                                 currentUserId={currentUser!.uid}
                             />
                         )}
-                        {!isScramble && !round.match && (
+                        {!isScramble && !round.match && round.roundType !== 'TWO_TEAM_BB_MATCH_GROSS' && round.roundType !== 'TWO_TEAM_BB_MATCH_NET' && (
                             <GroupScoreSummary scores={allRoundScores} holes={tee.holes} isNet={isNetRound} roundId={roundId!} groupId={groupId!} />
                         )}
                     </>

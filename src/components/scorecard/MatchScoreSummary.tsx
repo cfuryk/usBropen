@@ -12,7 +12,8 @@ import {
 import { usePanelState } from '@/hooks/usePanelState'
 
 interface Props {
-  match: Match
+  match?: Match
+  isBBMatchRound?: boolean  // fallback when no match object — true for TWO_TEAM_BB_MATCH_* rounds
   groups: Group[]
   allScores: Score[]
   holes: Hole[]
@@ -74,17 +75,17 @@ function bbAggregatePoints(
 // Component
 // ---------------------------------------------------------------------------
 
-export function MatchScoreSummary({ match, groups, allScores, holes, useNet, roundId, groupId }: Props) {
+export function MatchScoreSummary({ match, isBBMatchRound, groups, allScores, holes, useNet, roundId, groupId }: Props) {
   const [open, toggle] = usePanelState('match-leaderboard')
   const navigate = useNavigate()
 
-  const isBBMatch = match.teamFormat === 'AGGREGATE' && match.matchType === 'BEST_BALL'
+  const isBBMatch = isBBMatchRound ?? (match != null && match.teamFormat === 'AGGREGATE' && match.matchType === 'BEST_BALL')
 
   // Use round-level team arrays as authoritative source; fall back to group foursomes
-  const teamAIds = (match.teamA && match.teamA.length > 0)
+  const teamAIds = (match?.teamA && match.teamA.length > 0)
     ? match.teamA
     : groups.flatMap((g) => g.teams?.teamA ?? [])
-  const teamBIds = (match.teamB && match.teamB.length > 0)
+  const teamBIds = (match?.teamB && match.teamB.length > 0)
     ? match.teamB
     : groups.flatMap((g) => g.teams?.teamB ?? [])
 

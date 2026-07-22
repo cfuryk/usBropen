@@ -12,7 +12,6 @@ import {
   calculateTotalVsPar,
   calculateTotalNetVsPar,
   bestBallGroupScore,
-  matchPlayPoints,
   twoTeamAggregateScore,
   twoTeamBestBallAggregateScore,
   buildLeaderboard,
@@ -402,26 +401,35 @@ function TwoTeamLeaderboard({
   if (isMatchPlay) {
     let totalA = 0,
       totalB = 0;
-    const groupResults: { name: string; aPoints: number; bPoints: number }[] =
+    const groupResults: { name: string; aUp: number; holesPlayed: number }[] =
       [];
     for (const group of groups) {
-      const teamAIds = group.golferIds.filter((id) => assignments[id] === "A");
-      const teamBIds = group.golferIds.filter((id) => assignments[id] === "B");
+      // Prefer teamAssignments on round; fall back to group.teams set by applyMatchFoursomes
+      const teamAIds = Object.keys(assignments).length > 0
+        ? group.golferIds.filter((id) => assignments[id] === "A")
+        : (group.teams?.teamA ?? []);
+      const teamBIds = Object.keys(assignments).length > 0
+        ? group.golferIds.filter((id) => assignments[id] === "B")
+        : (group.teams?.teamB ?? []);
+      if (teamAIds.length === 0 && teamBIds.length === 0) continue;
       const groupScores = allScores.filter((sc) =>
         group.golferIds.includes(sc.golferId),
       );
-      const { aPoints, bPoints } = matchPlayPoints(
+      const { aUp, holesPlayed } = bbMatchPlayHoleStatus(
         teamAIds,
         teamBIds,
         groupScores,
         tee.holes,
         useNet,
       );
-      const aWins = aPoints > bPoints,
-        bWins = bPoints > aPoints;
-      totalA += aWins ? 1 : bWins ? 0 : 0.5;
-      totalB += bWins ? 1 : aWins ? 0 : 0.5;
-      groupResults.push({ name: group.name ?? "Group", aPoints, bPoints });
+      const holesRemaining = tee.holes.length - holesPlayed;
+      const matchOver = holesPlayed > 0 && (holesRemaining === 0 || Math.abs(aUp) > holesRemaining);
+      if (matchOver) {
+        if (aUp > 0) totalA += 1;
+        else if (aUp < 0) totalB += 1;
+        else { totalA += 0.5; totalB += 0.5; }
+      }
+      groupResults.push({ name: group.name ?? "Group", aUp, holesPlayed });
     }
     teamSection = (
       <div className="flex flex-col gap-3">
@@ -438,17 +446,27 @@ function TwoTeamLeaderboard({
           />
         </div>
         <div className="flex flex-col gap-1">
-          {groupResults.map((gr) => (
-            <div
-              key={gr.name}
-              className="flex items-center justify-between text-sm text-muted px-1"
-            >
-              <span>{gr.name}</span>
-              <span className="font-mono">
-                A: {gr.aPoints} - B: {gr.bPoints}
-              </span>
-            </div>
-          ))}
+          {groupResults.map((gr) => {
+            const aLabel = matchStatusLabel(gr.aUp, gr.holesPlayed, tee.holes.length);
+            const bLabel = matchStatusLabel(-gr.aUp, gr.holesPlayed, tee.holes.length);
+            return (
+              <div
+                key={gr.name}
+                className="flex items-center justify-between text-sm text-muted px-1"
+              >
+                <span>{gr.name}</span>
+                <span className={`font-semibold text-xs ${
+                  aLabel.startsWith('Won') || aLabel.endsWith('Up') || aLabel === 'Dormie'
+                    ? 'text-green-600'
+                    : aLabel === 'AS' || aLabel === 'Tied (AS)'
+                      ? 'text-muted'
+                      : 'text-danger'
+                }`}>
+                  {gr.holesPlayed > 0 ? `A: ${aLabel} · B: ${bLabel}` : 'Not started'}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </div>
     );
