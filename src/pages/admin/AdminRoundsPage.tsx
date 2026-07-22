@@ -5,12 +5,16 @@ import { RoundCard } from '@/components/round/RoundCard'
 import { Spinner, Card, Button } from '@/components/ui'
 import type { Round } from '@/types'
 
+const COMPLETED_PAGE_SIZE = 20
+
 export function AdminRoundsPage() {
   const navigate = useNavigate()
   const [rounds, setRounds] = useState<Round[]>([])
   const [seededRounds, setSeededRounds] = useState<Round[]>([])
+  const [completedRounds, setCompletedRounds] = useState<Round[]>([])
   const [loading, setLoading] = useState(true)
   const [seedOpen, setSeedOpen] = useState(true)
+  const [completedOpen, setCompletedOpen] = useState(false)
 
   useEffect(() => {
     roundService.getSeededRounds().then(setSeededRounds)
@@ -19,6 +23,11 @@ export function AdminRoundsPage() {
       setLoading(false)
     })
   }, [])
+
+  useEffect(() => {
+    if (!completedOpen) return
+    return roundService.onRecentCompletedRoundsSnapshot(COMPLETED_PAGE_SIZE, setCompletedRounds)
+  }, [completedOpen])
 
   return (
     <div className="flex flex-col gap-4">
@@ -60,6 +69,30 @@ export function AdminRoundsPage() {
           ))}
         </div>
       )}
+
+      {/* Completed rounds toggle */}
+      <div className="flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={() => setCompletedOpen((v) => !v)}
+          className="flex items-center gap-2 text-sm font-semibold text-muted hover:text-brand transition-colors text-left"
+        >
+          <span>{completedOpen ? '▾' : '▸'}</span>
+          Completed Rounds {completedOpen && completedRounds.length > 0 ? `(${completedRounds.length})` : ''}
+        </button>
+        {completedOpen && (
+          completedRounds.length === 0
+            ? <Card className="p-4 text-center"><p className="text-muted text-sm">No completed rounds found.</p></Card>
+            : <div className="flex flex-col gap-3">
+                {completedRounds.map((r) => (
+                  <RoundCard key={r.roundId} round={r} currentUserId="" showStatus />
+                ))}
+                {completedRounds.length === COMPLETED_PAGE_SIZE && (
+                  <p className="text-xs text-muted text-center">Showing most recent {COMPLETED_PAGE_SIZE} completed rounds.</p>
+                )}
+              </div>
+        )}
+      </div>
     </div>
   )
 }

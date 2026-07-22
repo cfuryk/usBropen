@@ -13,6 +13,7 @@ import {
   serverTimestamp,
   Timestamp,
   arrayRemove,
+  limit,
 } from 'firebase/firestore'
 import { db } from '@/config/firebase'
 import type { Round, RoundFormData, RoundStatus, Score } from '@/types'
@@ -185,6 +186,18 @@ export const roundService = {
     }
     // Delete the round doc last
     await deleteDoc(doc(db, 'rounds', roundId))
+  },
+
+  onRecentCompletedRoundsSnapshot(limit_: number, callback: (rounds: Round[]) => void): () => void {
+    const q = query(
+      collection(db, 'rounds'),
+      where('status', '==', 'completed'),
+      orderBy('date', 'desc'),
+      limit(limit_),
+    )
+    return onSnapshot(q, (snap) => {
+      callback(snap.docs.map((d) => ({ roundId: d.id, ...d.data() }) as Round))
+    })
   },
 
   onActiveRoundsSnapshot(callback: (rounds: Round[]) => void): () => void {
