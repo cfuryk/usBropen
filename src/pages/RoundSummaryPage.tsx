@@ -629,8 +629,7 @@ function MatchLeaderboard({
   navigate: ReturnType<typeof useNavigate>;
 }) {
   const match = round.match!;
-  const isBBMatch =
-    match.teamFormat === "AGGREGATE" && match.matchType === "BEST_BALL";
+  const isBBMatch = match.matchType === 'BEST_BALL'
 
   // Use round-level team arrays as authoritative source; fall back to group foursomes
   const teamAIds =

@@ -867,13 +867,18 @@ function computeWinner(
       : { label: `Team B (${scoreB})`, winnerCount: 1 };
   }
 
-  // Two team match play
-  if (rt === "TWO_TEAM_BB_MATCH_GROSS" || rt === "TWO_TEAM_BB_MATCH_NET") {
-    let totalA = 0,
-      totalB = 0;
+  // Two team match play — also handles rounds with match.matchType === 'BEST_BALL'
+  if (rt === "TWO_TEAM_BB_MATCH_GROSS" || rt === "TWO_TEAM_BB_MATCH_NET" ||
+      (round.match?.matchType === 'BEST_BALL')) {
+    let totalA = 0, totalB = 0;
     for (const group of groups) {
-      const teamAIds = group.golferIds.filter((id) => assignments[id] === "A");
-      const teamBIds = group.golferIds.filter((id) => assignments[id] === "B");
+      const teamAIds = Object.keys(assignments).length > 0
+        ? group.golferIds.filter((id) => assignments[id] === "A")
+        : (group.teams?.teamA ?? []);
+      const teamBIds = Object.keys(assignments).length > 0
+        ? group.golferIds.filter((id) => assignments[id] === "B")
+        : (group.teams?.teamB ?? []);
+      if (teamAIds.length === 0 && teamBIds.length === 0) continue;
       const groupScores = allScores.filter((sc) =>
         group.golferIds.includes(sc.golferId),
       );

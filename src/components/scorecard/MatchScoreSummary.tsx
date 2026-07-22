@@ -79,7 +79,7 @@ export function MatchScoreSummary({ match, isBBMatchRound, groups, allScores, ho
   const [open, toggle] = usePanelState('match-leaderboard')
   const navigate = useNavigate()
 
-  const isBBMatch = isBBMatchRound ?? (match != null && match.teamFormat === 'AGGREGATE' && match.matchType === 'BEST_BALL')
+  const isBBMatch = isBBMatchRound === true || (match != null && match.matchType === 'BEST_BALL')
 
   // Use round-level team arrays as authoritative source; fall back to group foursomes
   const teamAIds = (match?.teamA && match.teamA.length > 0)
