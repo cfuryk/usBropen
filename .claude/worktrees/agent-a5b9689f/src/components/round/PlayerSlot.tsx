@@ -1,22 +1,28 @@
-import { useState, useEffect } from 'react'
-import { userService } from '@/services/userService'
-import type { UserProfile } from '@/types'
-import { formatHandicap } from '@/lib/formatters'
+import { useState, useEffect } from "react";
+import { userService } from "@/services/userService";
+import type { UserProfile } from "@/types";
+import { formatHandicap } from "@/lib/formatters";
 
 interface Props {
-  golferId: string | null
-  isCreator?: boolean
-  fallbackName?: string
-  score?: number | null
-  holesPlayed?: number
+  golferId: string | null;
+  isCreator?: boolean;
+  fallbackName?: string;
+  score?: number | null;
+  holesPlayed?: number;
 }
 
-export function PlayerSlot({ golferId, isCreator = false, fallbackName, score, holesPlayed }: Props) {
-  const [profile, setProfile] = useState<UserProfile | null>(null)
+export function PlayerSlot({
+  golferId,
+  isCreator = false,
+  fallbackName,
+  score,
+  holesPlayed,
+}: Props) {
+  const [profile, setProfile] = useState<UserProfile | null>(null);
 
   useEffect(() => {
-    if (golferId) userService.getProfile(golferId).then(setProfile)
-  }, [golferId])
+    if (golferId) userService.getProfile(golferId).then(setProfile);
+  }, [golferId]);
 
   if (!golferId) {
     return (
@@ -26,11 +32,11 @@ export function PlayerSlot({ golferId, isCreator = false, fallbackName, score, h
         </div>
         <span className="text-sm">Open</span>
       </div>
-    )
+    );
   }
 
-  const displayName = profile?.displayName ?? fallbackName
-  const initial = displayName?.[0]?.toUpperCase() ?? '?'
+  const displayName = profile?.displayName ?? fallbackName;
+  const initial = displayName?.[0]?.toUpperCase() ?? "?";
 
   return (
     <div className="flex items-center gap-3 p-3 rounded-lg bg-gray-800 border border-gray-700">
@@ -38,9 +44,11 @@ export function PlayerSlot({ golferId, isCreator = false, fallbackName, score, h
         {initial}
       </div>
       <div className="flex-1 min-w-0">
-        <p className="font-medium text-white">{displayName ?? 'Loading...'}</p>
+        <p className="font-medium text-white">{displayName ?? "Loading..."}</p>
         <p className="text-xs text-gray-400">
-          {profile ? `HCP: ${profile.teeSheetHandicap != null ? formatHandicap(profile.teeSheetHandicap) : '—'}` : ''}
+          {profile
+            ? `HCP: ${profile.teeSheetHandicap != null ? formatHandicap(profile.teeSheetHandicap) : "-"}`
+            : ""}
           {isCreator && <span className="ml-2 text-green-400">Host</span>}
         </p>
       </div>
@@ -53,5 +61,5 @@ export function PlayerSlot({ golferId, isCreator = false, fallbackName, score, h
         </div>
       )}
     </div>
-  )
+  );
 }

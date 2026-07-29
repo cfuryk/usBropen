@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(firebase login:list)",
+      "Bash(firebase login:use cfuryk@gmail.com)",
+      "Bash(node scripts/seed-bropen-test.mjs)",
+      "Bash(node scripts/seed-bropen-test.mjs --clean)"
+    ]
+  }
+}

@@ -1,11 +1,16 @@
 interface Props {
-  currentHole: number
-  totalHoles: number
-  onPrev: () => void
-  onNext: () => void
+  currentHole: number;
+  totalHoles: number;
+  onPrev: () => void;
+  onNext: () => void;
 }
 
-export function HoleNavigation({ currentHole, totalHoles, onPrev, onNext }: Props) {
+export function HoleNavigation({
+  currentHole,
+  totalHoles,
+  onPrev,
+  onNext,
+}: Props) {
   return (
     <div className="flex items-center justify-between">
       <button
@@ -13,9 +18,11 @@ export function HoleNavigation({ currentHole, totalHoles, onPrev, onNext }: Prop
         disabled={currentHole === 1}
         className="px-4 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 border border-gray-600 font-semibold text-gray-300 disabled:opacity-30"
       >
-        ← Prev
+        Prev
       </button>
-      <span className="text-sm text-gray-400">Hole {currentHole} of {totalHoles}</span>
+      <span className="text-sm text-gray-400">
+        Hole {currentHole} of {totalHoles}
+      </span>
       <button
         onClick={onNext}
         disabled={currentHole === totalHoles}
@@ -24,5 +31,5 @@ export function HoleNavigation({ currentHole, totalHoles, onPrev, onNext }: Prop
         Next →
       </button>
     </div>
-  )
+  );
 }

@@ -49,4 +49,11 @@ export const BROPEN_HISTORY: BropenYear[] = [
     bestInShow: 'TBD',
     logo: '/images/events/2026.png',
   },
+  {
+    year: 2027,
+    location: 'Pinehurst Resort',
+    scrambleWinners: ['TBD'],
+    bestInShow: 'TBD',
+    logo: '/images/events/2027.png',
+  },
 ]
