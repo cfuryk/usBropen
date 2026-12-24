@@ -74,6 +74,7 @@ export interface Round {
   teeYardage?: number
   teeRating?: number
   teeSlope?: number
+  holeCount?: number
   date: Timestamp
   scoringFormat: ScoringFormat
   roundType: RoundType

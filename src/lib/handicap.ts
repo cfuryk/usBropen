@@ -89,11 +89,11 @@ export function buildStrokeAllocation(courseHandicap: number, holes: Hole[]): nu
     if (courseHandicap === 0) return 0
 
     if (courseHandicap > 0) {
-      if (courseHandicap <= 18) {
+      if (courseHandicap <= holes.length) {
         return si <= courseHandicap ? 1 : 0
       } else {
-        // Over 18: every hole gets 1, plus extra stroke on hardest (courseHandicap - 18) holes
-        return si <= courseHandicap - 18 ? 2 : 1
+        // Over holeCount: every hole gets 1, plus extra stroke on hardest (courseHandicap - holeCount) holes
+        return si <= courseHandicap - holes.length ? 2 : 1
       }
     } else {
       // Plus handicap (negative): hardest abs(courseHandicap) holes get -1

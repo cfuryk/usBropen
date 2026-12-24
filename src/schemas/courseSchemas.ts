@@ -14,30 +14,30 @@ export const courseFormSchema = z.object({
 export const teeFormSchema = z
   .object({
     name: z.string().min(1, 'Tee name is required'),
-    par: z.coerce.number().int().min(60).max(80),
-    yardage: z.coerce.number().int().min(1000).max(8000),
+    par: z.coerce.number().int().min(27).max(80),
+    yardage: z.coerce.number().int().min(500).max(8000),
     slope: z.coerce.number().min(55).max(155),
-    rating: z.coerce.number().min(60).max(80),
-    holes: z.array(holeSchema).length(18, 'Must have exactly 18 holes'),
+    rating: z.coerce.number().min(27).max(80),
+    holes: z.array(holeSchema).refine((h) => h.length === 9 || h.length === 18, 'Must have exactly 9 or 18 holes'),
   })
   .superRefine((data, ctx) => {
-    // Validate handicap values 1-18 are all unique
+    const count = data.holes.length
+    if (count !== 9 && count !== 18) return
     const hcaps = data.holes.map((h) => h.handicap)
     const unique = new Set(hcaps)
-    if (unique.size !== 18) {
+    if (unique.size !== count) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Each hole must have a unique handicap value (1-18)',
+        message: `Each hole must have a unique handicap value (1-${count})`,
         path: ['holes'],
       })
     }
-    // Validate hole numbers 1-18 are all unique
     const nums = data.holes.map((h) => h.number)
     const uniqueNums = new Set(nums)
-    if (uniqueNums.size !== 18) {
+    if (uniqueNums.size !== count) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Each hole number must be unique (1-18)',
+        message: `Each hole number must be unique (1-${count})`,
         path: ['holes'],
       })
     }

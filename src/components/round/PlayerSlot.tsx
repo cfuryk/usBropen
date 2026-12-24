@@ -10,9 +10,10 @@ interface Props {
   handicap?: number | null
   score?: number | null
   holesPlayed?: number
+  totalHoles?: number
 }
 
-export function PlayerSlot({ golferId, isCreator = false, fallbackName, handicap, score, holesPlayed }: Props) {
+export function PlayerSlot({ golferId, isCreator = false, fallbackName, handicap, score, holesPlayed, totalHoles = 18 }: Props) {
   const [profile, setProfile] = useState<UserProfile | null>(null)
 
   useEffect(() => {
@@ -50,7 +51,7 @@ export function PlayerSlot({ golferId, isCreator = false, fallbackName, handicap
       {score !== undefined && score !== null && (
         <div className="text-right shrink-0">
           <p className="font-mono font-bold text-brand">{score}</p>
-          {holesPlayed !== undefined && holesPlayed < 18 && (
+          {holesPlayed !== undefined && holesPlayed < totalHoles && (
             <p className="text-xs text-muted">Thru {holesPlayed}</p>
           )}
         </div>

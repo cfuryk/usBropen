@@ -52,6 +52,7 @@ export const roundService = {
     teeYardage?: number,
     teeRating?: number,
     teeSlope?: number,
+    holeCount?: number,
   ): Promise<string> {
     const ref = await addDoc(collection(db, 'rounds'), {
       name: data.name,
@@ -62,6 +63,7 @@ export const roundService = {
       ...(teeYardage != null ? { teeYardage } : {}),
       ...(teeRating != null ? { teeRating } : {}),
       ...(teeSlope != null ? { teeSlope } : {}),
+      ...(holeCount != null ? { holeCount } : {}),
       date: Timestamp.fromDate(dateTimeFromFields(data.date, data.time)),
       scoringFormat: data.scoringFormat,
       roundType: data.roundType,

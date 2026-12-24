@@ -23,8 +23,11 @@ export function InviteGolfersPage() {
   const [loadingUsers, setLoadingUsers] = useState(true)
   const [allUsers, setAllUsers] = useState<UserProfile[]>([])
   const [existingMemberIds, setExistingMemberIds] = useState<string[]>([])
+  const [scoringFormat, setScoringFormat] = useState('')
   const [search, setSearch] = useState('')
   const [staged, setStaged] = useState<string[]>([])
+  const [guestInput, setGuestInput] = useState('')
+  const [stagedGuests, setStagedGuests] = useState<string[]>([])
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [toastVisible, setToastVisible] = useState(false)
@@ -40,6 +43,7 @@ export function InviteGolfersPage() {
       } else if (targetType === 'round') {
         const round = await roundService.getRound(targetId)
         memberIds = round?.memberIds ?? [uid]
+        setScoringFormat(round?.scoringFormat ?? '')
       }
       const users = await userService.listAllUsers()
       setExistingMemberIds(memberIds)
@@ -65,8 +69,19 @@ export function InviteGolfersPage() {
     )
   }
 
+  function addGuest() {
+    const name = guestInput.trim()
+    if (!name) return
+    setStagedGuests((prev) => (prev.includes(name) ? prev : [...prev, name]))
+    setGuestInput('')
+  }
+
+  function removeGuest(name: string) {
+    setStagedGuests((prev) => prev.filter((n) => n !== name))
+  }
+
   async function handleConfirm() {
-    if (staged.length === 0) return
+    if (staged.length === 0 && stagedGuests.length === 0) return
     setSubmitting(true)
     setError('')
     try {
@@ -86,8 +101,9 @@ export function InviteGolfersPage() {
             if (!aTs || !bTs) return 0
             return aTs.seconds - bTs.seconds
           })
-          .map((g) => ({ ...g, _localCount: g.golferIds.length }))
+          .map((g) => ({ ...g, _localCount: g.golferIds.length + (g.guestNames?.length ?? 0) }))
 
+        // Place registered golfers first
         for (const inviteeId of staged) {
           const slot = groups.find((g) => g._localCount < 4)
           if (slot) {
@@ -100,8 +116,10 @@ export function InviteGolfersPage() {
               roundId: targetId,
               name: null,
               golferIds: [inviteeId],
-              teams: null,
               golferNames: {},
+              guestNames: [],
+              teams: null,
+              groupAdminId: inviteeId,
               status: 'pending',
               _localCount: 1,
               createdAt: null as unknown as Timestamp,
@@ -109,6 +127,34 @@ export function InviteGolfersPage() {
             })
           }
         }
+
+        // Place guests into remaining/new slots
+        for (const guestName of stagedGuests) {
+          const slot = groups.find((g) => g._localCount < 4)
+          if (slot) {
+            await groupService.addGuestToGroup(targetId, slot.groupId, guestName)
+            slot._localCount += 1
+          } else {
+            // No space — create a new guest group with current user as scorecard admin
+            const newGroupId = await groupService.createGuestGroup(targetId, uid)
+            await groupService.addGuestToGroup(targetId, newGroupId, guestName)
+            groups.push({
+              groupId: newGroupId,
+              roundId: targetId,
+              name: null,
+              golferIds: [],
+              golferNames: {},
+              guestNames: [],
+              teams: null,
+              groupAdminId: uid,
+              status: 'pending',
+              _localCount: 1,
+              createdAt: null as unknown as Timestamp,
+              updatedAt: null as unknown as Timestamp,
+            })
+          }
+        }
+
         navigate(groupId ? `/rounds/${targetId}/groups/${groupId}` : `/rounds/${targetId}`)
       }
     } catch {
@@ -124,6 +170,8 @@ export function InviteGolfersPage() {
   }
 
   const stagedUsers = allUsers.filter((u) => staged.includes(u.uid))
+  const totalStaged = staged.length + stagedGuests.length
+  const isScrambleRound = targetType === 'round' && scoringFormat === 'scramble'
 
   if (loadingUsers) {
     return (
@@ -160,7 +208,7 @@ export function InviteGolfersPage() {
         />
       </div>
 
-      {/* Staged chips */}
+      {/* Staged registered chips */}
       {staged.length > 0 && (
         <div>
           <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">
@@ -181,7 +229,7 @@ export function InviteGolfersPage() {
         </div>
       )}
 
-      {/* Available users */}
+      {/* Available registered users */}
       <div>
         <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">
           Available ({availableUsers.length})
@@ -230,26 +278,69 @@ export function InviteGolfersPage() {
         )}
       </div>
 
+      {/* Guest golfers — scramble rounds only */}
+      {isScrambleRound && (
+        <div>
+          <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">
+            Guest Golfers
+          </p>
+          <div className="flex gap-2 mb-3">
+            <input
+              type="text"
+              value={guestInput}
+              onChange={(e) => setGuestInput(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addGuest() } }}
+              placeholder="Guest name…"
+              className="flex-1 bg-white border border-card-border rounded-xl px-4 py-3 text-sm text-brand placeholder-muted focus:outline-none focus:ring-2 focus:ring-brand"
+            />
+            <button
+              type="button"
+              onClick={addGuest}
+              disabled={!guestInput.trim()}
+              className="px-4 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-white text-sm font-semibold transition-colors"
+            >
+              Add
+            </button>
+          </div>
+          {stagedGuests.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {stagedGuests.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => removeGuest(name)}
+                  className="flex items-center gap-1.5 bg-orange-50 border border-orange-200 text-orange-700 rounded-full px-3 py-1 text-sm"
+                >
+                  {name} <span className="text-xs">✕</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Footer actions */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-card-border px-4 py-3 flex flex-col gap-2 max-w-lg mx-auto">
-        <div className="flex items-center gap-3">
-          <p className="text-xs text-muted">Can't find a golfer?</p>
-          <button
-            type="button"
-            onClick={() => {
-                if (navigator.share) {
-                  navigator.share({ title: 'Join me on US Bropen', url: window.location.origin })
-                } else {
-                  navigator.clipboard.writeText(window.location.origin).then(() => {
-                    setToastVisible(true)
-                  })
-                }
-              }}
-            className="text-xs font-semibold text-white bg-danger hover:bg-danger/90 px-3 py-1.5 rounded-lg transition-colors"
-          >
-            Share / Invite
-          </button>
-        </div>
+        {!isScrambleRound && (
+          <div className="flex items-center gap-3">
+            <p className="text-xs text-muted">Can't find a golfer?</p>
+            <button
+              type="button"
+              onClick={() => {
+                  if (navigator.share) {
+                    navigator.share({ title: 'Join me on US Bropen', url: window.location.origin })
+                  } else {
+                    navigator.clipboard.writeText(window.location.origin).then(() => {
+                      setToastVisible(true)
+                    })
+                  }
+                }}
+              className="text-xs font-semibold text-white bg-danger hover:bg-danger/90 px-3 py-1.5 rounded-lg transition-colors"
+            >
+              Share / Invite
+            </button>
+          </div>
+        )}
         <div className="flex gap-3">
           <button
             type="button"
@@ -261,13 +352,13 @@ export function InviteGolfersPage() {
           <button
             type="button"
             onClick={handleConfirm}
-            disabled={staged.length === 0 || submitting}
+            disabled={totalStaged === 0 || submitting}
             className="flex-1 h-9 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold text-sm transition-colors flex items-center justify-center gap-2"
           >
             {submitting && <Spinner size="sm" />}
             {submitting
               ? 'Adding…'
-              : `Add ${staged.length > 0 ? staged.length : ''} Golfer${staged.length !== 1 ? 's' : ''}`}
+              : `Add ${totalStaged > 0 ? totalStaged : ''} Golfer${totalStaged !== 1 ? 's' : ''}`}
           </button>
         </div>
       </div>

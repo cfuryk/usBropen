@@ -39,6 +39,8 @@ export function ManageGroupsModal({ roundId, groups, onClose, isScramble, member
   const [selected, setSelected] = useState<Selection | null>(null)
   const [swapping, setSwapping] = useState(false)
   const [generating, setGenerating] = useState(false)
+  const [removingGuest, setRemovingGuest] = useState<string | null>(null)
+  const [assigningTeam, setAssigningTeam] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [editingGroupId, setEditingGroupId] = useState<string | null>(null)
   const [editingName, setEditingName] = useState('')
@@ -66,6 +68,58 @@ export function ManageGroupsModal({ roundId, groups, onClose, isScramble, member
   useEffect(() => {
     if (Object.keys(memberProfiles).length > 0) setProfiles(memberProfiles)
   }, [memberProfiles])
+
+  async function handleRemoveGuest(groupId: string, guestName: string) {
+    setRemovingGuest(`${groupId}:${guestName}`)
+    try {
+      await groupService.removeGuestFromGroup(roundId, groupId, guestName)
+    } catch {
+      setError('Failed to remove guest.')
+    } finally {
+      setRemovingGuest(null)
+    }
+  }
+
+  async function handleSetGolferTeam(groupId: string, uid: string, team: 'A' | 'B') {
+    const group = groups.find((g) => g.groupId === groupId)
+    if (!group?.teams) return
+    const key = `${groupId}:uid:${uid}`
+    setAssigningTeam(key)
+    try {
+      const newTeamA = team === 'A'
+        ? [...group.teams.teamA.filter((id) => id !== uid), uid]
+        : group.teams.teamA.filter((id) => id !== uid)
+      const newTeamB = team === 'B'
+        ? [...group.teams.teamB.filter((id) => id !== uid), uid]
+        : group.teams.teamB.filter((id) => id !== uid)
+      await groupService.updateGroupTeams(roundId, groupId, { teamA: newTeamA, teamB: newTeamB }, group.guestTeams ?? { teamA: [], teamB: [] })
+    } catch {
+      setError('Failed to assign team.')
+    } finally {
+      setAssigningTeam(null)
+    }
+  }
+
+  async function handleSetGuestTeam(groupId: string, guestName: string, team: 'A' | 'B') {
+    const group = groups.find((g) => g.groupId === groupId)
+    if (!group?.teams) return
+    const key = `${groupId}:guest:${guestName}`
+    setAssigningTeam(key)
+    try {
+      const current = group.guestTeams ?? { teamA: [], teamB: [] }
+      const newTeamA = team === 'A'
+        ? [...current.teamA.filter((n) => n !== guestName), guestName]
+        : current.teamA.filter((n) => n !== guestName)
+      const newTeamB = team === 'B'
+        ? [...current.teamB.filter((n) => n !== guestName), guestName]
+        : current.teamB.filter((n) => n !== guestName)
+      await groupService.updateGroupTeams(roundId, groupId, group.teams, { teamA: newTeamA, teamB: newTeamB })
+    } catch {
+      setError('Failed to assign guest team.')
+    } finally {
+      setAssigningTeam(null)
+    }
+  }
 
   async function handleTap(golferId: string, groupId: string) {
     if (swapping || generating) return
@@ -288,6 +342,10 @@ export function ManageGroupsModal({ roundId, groups, onClose, isScramble, member
                       const isSelected = selected?.golferId === gid
                       const name = profiles[gid]?.displayName ?? '…'
                       const hcp = getHandicap(gid, profiles, eventHandicaps)
+                      const onTeamA = group.teams?.teamA.includes(gid)
+                      const onTeamB = group.teams?.teamB.includes(gid)
+                      const hasTeams = group.teams !== null
+                      const isAssigning = assigningTeam === `${group.groupId}:uid:${gid}`
                       return (
                         <button
                           key={gid}
@@ -309,7 +367,81 @@ export function ManageGroupsModal({ roundId, groups, onClose, isScramble, member
                               {hcp != null ? `HCP ${hcp}` : 'No HCP'}
                             </span>
                           )}
+                          {hasTeams && (
+                            <div
+                              className="flex gap-1 mt-0.5"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => void handleSetGolferTeam(group.groupId, gid, 'A')}
+                                disabled={isAssigning}
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-colors disabled:opacity-50 ${
+                                  onTeamA ? 'bg-brand text-white' : 'bg-brand/20 text-brand hover:bg-brand/40'
+                                }`}
+                              >A</button>
+                              <button
+                                type="button"
+                                onClick={() => void handleSetGolferTeam(group.groupId, gid, 'B')}
+                                disabled={isAssigning}
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-colors disabled:opacity-50 ${
+                                  onTeamB ? 'bg-danger text-white' : 'bg-danger/20 text-danger hover:bg-danger/40'
+                                }`}
+                              >B</button>
+                            </div>
+                          )}
                         </button>
+                      )
+                    })}
+                  </div>
+                )}
+
+                {/* Guest members */}
+                {(group.guestNames ?? []).length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {(group.guestNames ?? []).map((name) => {
+                      const removeKey = `${group.groupId}:${name}`
+                      const isRemoving = removingGuest === removeKey
+                      const isAssigning = assigningTeam === `${group.groupId}:guest:${name}`
+                      const hasTeams = group.teams !== null
+                      const onTeamA = group.guestTeams?.teamA.includes(name)
+                      const onTeamB = group.guestTeams?.teamB.includes(name)
+                      return (
+                        <div
+                          key={removeKey}
+                          className="flex items-center gap-1 bg-orange-50 border border-orange-200 text-orange-700 rounded-full px-2.5 py-1 text-xs font-semibold"
+                        >
+                          {hasTeams && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => void handleSetGuestTeam(group.groupId, name, 'A')}
+                                disabled={isAssigning || isRemoving}
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-colors disabled:opacity-50 ${
+                                  onTeamA ? 'bg-brand text-white' : 'bg-brand/20 text-brand hover:bg-brand/40'
+                                }`}
+                              >A</button>
+                              <button
+                                type="button"
+                                onClick={() => void handleSetGuestTeam(group.groupId, name, 'B')}
+                                disabled={isAssigning || isRemoving}
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-colors disabled:opacity-50 ${
+                                  onTeamB ? 'bg-danger text-white' : 'bg-danger/20 text-danger hover:bg-danger/40'
+                                }`}
+                              >B</button>
+                            </>
+                          )}
+                          <span>{name}</span>
+                          <button
+                            type="button"
+                            onClick={() => void handleRemoveGuest(group.groupId, name)}
+                            disabled={isRemoving || isAssigning}
+                            className="text-orange-400 hover:text-orange-700 transition-colors disabled:opacity-50 leading-none"
+                            title="Remove guest"
+                          >
+                            {isRemoving ? '…' : '✕'}
+                          </button>
+                        </div>
                       )
                     })}
                   </div>

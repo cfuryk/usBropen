@@ -66,6 +66,7 @@ export function SigningGrid({ scores, holes, currentUserId, roundId, groupId, on
                     groupId={groupId}
                     uid={sc.golferId}
                     isNet={isNet}
+                    totalHoles={holes.length}
                   />
                 )
               })}
@@ -108,6 +109,7 @@ function HoleRow({
   groupId,
   uid,
   isNet,
+  totalHoles,
 }: {
   hole: Hole
   score: number | null
@@ -119,6 +121,7 @@ function HoleRow({
   groupId: string
   uid: string
   isNet: boolean
+  totalHoles: number
 }) {
   const [editing, setEditing] = useState(false)
   const [inputVal, setInputVal] = useState('')
@@ -138,7 +141,7 @@ function HoleRow({
     if (!isNaN(parsed) && parsed > 0) {
       setSaving(true)
       const netScore = parsed - strokes
-      await scoreService.updateHoleScore(roundId, groupId, uid, { hole: hole.number, grossScore: parsed, netScore }, allScores)
+      await scoreService.updateHoleScore(roundId, groupId, uid, { hole: hole.number, grossScore: parsed, netScore }, allScores, totalHoles)
       setSaving(false)
     }
     setEditing(false)

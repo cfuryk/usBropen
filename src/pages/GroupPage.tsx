@@ -97,7 +97,7 @@ export function GroupPage() {
     const isBestBall = round.roundType === 'BEST_BALL_GROSS' || round.roundType === 'BEST_BALL_NET'
     const isStandalone = !round.eventId
 
-    const allHolesScored = !scoresLoading && scores.length > 0 && scores.every((s) => s.scores.length === 18)
+    const allHolesScored = !scoresLoading && scores.length > 0 && scores.every((s) => s.scores.length === (round?.holeCount ?? 18))
     const canEdit = isCreator && group.status === 'pending'
 
     async function handleAbandonAndStart() {
@@ -127,7 +127,7 @@ export function GroupPage() {
     async function handleSaveTeams(teams: Group['teams']) {
         setSavingTeams(true)
         try {
-            await groupService.updateGroupTeams(roundId!, groupId!, teams)
+            await groupService.updateGroupTeams(roundId!, groupId!, teams ?? { teamA: [], teamB: [] }, group!.guestTeams ?? { teamA: [], teamB: [] })
         } finally {
             setSavingTeams(false)
         }
@@ -289,6 +289,7 @@ export function GroupPage() {
                                     handicap={handicapFor(gid)}
                                     score={showScore ? (sc.totalGross ?? undefined) : undefined}
                                     holesPlayed={showScore ? sc.scores.length : undefined}
+                                    totalHoles={round?.holeCount ?? 18}
                                 />
                             </div>
                         )

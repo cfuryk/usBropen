@@ -39,6 +39,7 @@ export default defineConfig({
             },
             workbox: {
                 globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+                globIgnores: ['images/events/**'],
                 runtimeCaching: [
                     {
                         urlPattern: /^https:\/\/firestore\.googleapis\.com\/.*/i,
@@ -64,5 +65,8 @@ export default defineConfig({
     },
     server: {
         port: 5173,
+        watch: {
+            ignored: ['**/public/images/events/**'],
+        },
     },
 })

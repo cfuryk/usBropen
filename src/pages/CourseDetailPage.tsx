@@ -44,7 +44,7 @@ export function CourseDetailPage() {
 
   function handleApiCourseSelect(apiCourse: ApiCourse) {
     setSelectedApiCourse(apiCourse);
-    setSelectedApiTees([]); // reset selection when switching course
+    setSelectedApiTees([]);
     setStep("select-tees");
   }
 

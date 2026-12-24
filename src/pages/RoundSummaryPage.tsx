@@ -272,6 +272,7 @@ function IndividualLeaderboard({
                 score={displayScore}
                 vsPar={vsPar ?? 0}
                 grossScore={useNet ? displayGross : null}
+                totalHoles={tee.holes.length}
               />
             </button>
           );
@@ -355,6 +356,7 @@ function ScrambleLeaderboard({
                 isLocked={isLocked}
                 score={row.total}
                 vsPar={row.vsPar ?? 0}
+                totalHoles={tee.holes.length}
               />
             </button>
           );
@@ -573,6 +575,7 @@ function TwoTeamLeaderboard({
                           ? calculateTotalNetVsPar(sc.scores, tee.holes)
                           : calculateTotalVsPar(sc.scores, tee.holes)
                       }
+                      totalHoles={tee.holes.length}
                     />
                   </button>
                 );
@@ -847,15 +850,17 @@ function ScoreStatus({
   score,
   vsPar,
   grossScore,
+  totalHoles = 18,
 }: {
   holesPlayed: number;
   isLocked: boolean;
   score: number | null;
   vsPar: number;
   grossScore?: number | null;
+  totalHoles?: number;
 }) {
   const thru =
-    holesPlayed === 18 && isLocked
+    holesPlayed === totalHoles && isLocked
       ? "F"
       : holesPlayed > 0
         ? `${holesPlayed}`

@@ -11,7 +11,7 @@ import {
 } from '@/lib/groupBalancer'
 import type { GolfEvent, Match } from '@/types'
 import type { TeamFormat } from '@/types/round'
-import { BROPEN_2026_PARTICIPANTS } from '@/data/bropen2026Participants'
+import { BROPEN_PARTICIPANTS } from '@/data/bropenParticipants'
 
 interface Participant {
   id: string
@@ -88,7 +88,7 @@ export function GroupPlannerModal({ eventId, defaultNumGroups, match, onClose }:
   }, [numGroups])
 
   function buildParticipants(event: GolfEvent, members: import('@/types').UserProfile[]): Participant[] {
-    return BROPEN_2026_PARTICIPANTS.map((p) => {
+    return BROPEN_PARTICIPANTS.map((p) => {
       const emailKey = p.email.replace(/\./g, '_')
       const linkedUid = event.linkedParticipants?.[emailKey]
       const profile = members.find(

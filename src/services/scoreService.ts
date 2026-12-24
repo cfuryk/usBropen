@@ -46,14 +46,15 @@ export const scoreService = {
     uid: string,
     holeScore: HoleScore,
     allScores: HoleScore[],
+    holeCount = 18,
   ): Promise<void> {
     const updated = [
       ...allScores.filter((s) => s.hole !== holeScore.hole),
       holeScore,
     ].sort((a, b) => a.hole - b.hole)
 
-    const totalGross = updated.length === 18 ? updated.reduce((sum, s) => sum + s.grossScore, 0) : null
-    const totalNet = updated.length === 18 ? updated.reduce((sum, s) => sum + s.netScore, 0) : null
+    const totalGross = updated.length === holeCount ? updated.reduce((sum, s) => sum + s.grossScore, 0) : null
+    const totalNet = updated.length === holeCount ? updated.reduce((sum, s) => sum + s.netScore, 0) : null
 
     await updateDoc(scoreDocPath(roundId, groupId, uid), {
       scores: updated,

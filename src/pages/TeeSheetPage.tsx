@@ -102,49 +102,22 @@ export function TeeSheetPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Event info
-            {loading ? (
-                <div className="flex justify-center py-16"><Spinner size="lg" /></div>
-            ) : event ? (
-                <div className="flex flex-col gap-4 pt-2">
-                    <div className="flex flex-col gap-1">
-                        <h1 className="text-2xl font-bold text-brand">{event.name}</h1>
-                        {dateDisplay && (
-                            <div className="flex items-center justify-between">
-                                <p className="text-sm text-danger">{dateDisplay}</p>
-                                <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand bg-brand/10 rounded-full px-2.5 py-0.5">
-                                    {event.memberIds.length}
-                                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-                                        <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z" />
-                                    </svg>
-                                </span>
-                            </div>
-                        )}
-                    </div>
-
-                    {event.description && (
-                        <p className="text-sm text-brand leading-relaxed">{event.description}</p>
-                    )}
-                </div>
-            ) : (
-                <div className="text-center py-16 text-muted">Event not found.</div>
-            )} */}
       <Link
         to={`/events/${USBROPEN_EVENT_ID}`}
-        className="relative overflow-hidden bg-red-600 hover:bg-red-700 transition-colors rounded-xl flex items-center justify-between px-4 h-16 shadow-sm"
+        className="relative overflow-hidden bg-brand hover:bg-brand-hover transition-colors rounded-xl flex items-center justify-between px-4 h-32 shadow-sm"
       >
         <div className="flex flex-col">
           <span className="text-white font-bold text-lg leading-tight">
-            US Bropen 2026
+            US Bropen 2027
           </span>
-          <span className="text-red-200 text-xs font-medium">
+          <span className="text-white/80 text-xs font-medium">
             View Event Details
           </span>
         </div>
         <img
-          src="/images/events/2026.png"
-          alt="2026"
-          className="h-12 w-auto object-contain"
+          src="/images/events/2027_Dark.png"
+          alt="2027"
+          className="h-24 w-auto object-contain"
         />
       </Link>
 
@@ -187,7 +160,7 @@ export function TeeSheetPage() {
       <Card className="p-6 flex flex-col gap-3">
         <div className="flex flex-col gap-1">
           <h2 className="text-lg font-bold text-brand">
-            Prepare - Track Your Handicap
+            Track Your Handicap
           </h2>
           <p className="text-sm">
             We use handicap index to build the balanced teams for our matches.
@@ -195,15 +168,6 @@ export function TeeSheetPage() {
             app enables you to use an electronic scorecard to track your rounds
             leading up to the trip, to get a handicap.
           </p>
-          <br />
-          <p className="text-sm text-muted">
-            You can create a full round, search &gt; find &gt; load your course,
-            and invite your friends to use the full scoring function, or simply
-            add a score after your round is over. Clicking on your avatar
-            initials in the top-right of the app will let you see your handicap
-            and scores in your "My Scores" page.
-          </p>
-          <br />
         </div>
         <Link
           to="/rounds/new"

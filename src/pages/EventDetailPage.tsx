@@ -11,11 +11,11 @@ import { eventService } from "@/services/eventService";
 import { groupService } from "@/services/groupService";
 import type { Round, UserProfile } from "@/types";
 import {
-  BROPEN_2026_PARTICIPANTS,
+  BROPEN_PARTICIPANTS,
   ROOM_ASSIGNMENTS,
   formatPhone,
   getInitials,
-} from "@/data/bropen2026Participants";
+} from "@/data/bropenParticipants";
 import { BROPEN_HISTORY } from "@/data/bropenHistory";
 
 type TabKey = "rounds" | "participants" | "info" | "history";
@@ -220,10 +220,10 @@ export function EventDetailPage() {
           {activeTab === "participants" && (
             <div className="flex flex-col gap-3 pb-4">
               {ROOM_ASSIGNMENTS.map(([nameA, nameB], i) => {
-                const pA = BROPEN_2026_PARTICIPANTS.find(
+                const pA = BROPEN_PARTICIPANTS.find(
                   (p) => p.name === nameA,
                 )!;
-                const pB = BROPEN_2026_PARTICIPANTS.find(
+                const pB = BROPEN_PARTICIPANTS.find(
                   (p) => p.name === nameB,
                 )!;
                 const linkedUidA =
@@ -557,19 +557,17 @@ function EventInfoPanel({
       {/* Hero */}
       <div className="bg-brand rounded-xl px-5 pt-5 pb-6 flex flex-col gap-2 text-white">
         <h1 className="text-2xl font-extrabold tracking-tight leading-tight">
-          US BROPEN 2026
+          US BROPEN 2027
         </h1>
         <p className="text-sm text-white/80 leading-relaxed mt-1">
-          It's about to go down! The bros are descending upon Avalon Lakes for
-          the annual boys golf trip. This year we have an unprecedented 24
-          golfers participating. You better buckle the fuck up.
+          Welcome to the Cradle of American Golf, boys. The pines are tall, the greens are fast, and our resolve will be tested. Pack extra balls and buckle the fuck up...it's officially Pinehurst time.
         </p>
         <div className="flex items-center gap-2 mt-2 flex-wrap">
           <span className="text-xs font-semibold text-white/70 bg-white/10 px-2.5 py-1 rounded-full">
-            Aug 21–23, 2026
+            April 8-11, 2027
           </span>
           <span className="text-xs font-semibold text-white/70 bg-white/10 px-2.5 py-1 rounded-full">
-            3 Rounds
+            6 Rounds
           </span>
         </div>
       </div>
@@ -597,21 +595,21 @@ function EventInfoPanel({
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-sm font-semibold text-brand">
-                The Grand Resort at Avalon Lakes
+                Pinehurst Resort
               </p>
               <p className="text-xs text-muted">
-                1 American Way, Warren, OH 44484
+                The Carolina Hotel 80 Carolina Vista, Pinehurst, NC 28374
               </p>
               <div className="mt-1">
                 <MapLink
-                  address="1 American Way, Warren, OH 44484"
+                  address="80 Carolina Vista, Pinehurst, NC 28374"
                   label="Get Directions"
                 />
               </div>
             </div>
             <img
-              src="/images/events/USBROPEN_Avalon.svg"
-              alt="Avalon"
+              src="/images/events/Pinehurst.png"
+              alt="Pinehurst"
               className="h-14 w-auto shrink-0"
             />
           </div>
@@ -621,35 +619,19 @@ function EventInfoPanel({
             </p>
             <BulletList
               items={[
-                "3 Rounds of Golf",
-                "2 Nights Accommodation",
-                "Complimentary Shuttle Service",
-                "Unlimited Practice Facilities",
-                "Access to all Country Club Amenities",
-                "All taxes and associated fees",
+                "6 Rounds of Golf",
+                "Accommodations for 3 nights",
+                "Course Premium Fees",
+                "Southern-style breakfast buffet each morning",
+                "Three-course dinner each night at your choice of resort restaurants",
+                "Use of the practice facilities and club storage",
+                "Unlimited use of the fitness center, bikes, and pools",
+                "Convenient transportation shuttles throughout the resort",
               ]}
             />
           </div>
         </div>
       </SectionCard>
-
-      {/* Payment
-            <SectionCard>
-                <SectionHeader>Payment</SectionHeader>
-                <div className="px-4 py-3 flex flex-col gap-2">
-                    <div className="flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5">
-                        <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 text-amber-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                            <circle cx="12" cy="12" r="10" />
-                            <line x1="12" y1="8" x2="12" y2="12" />
-                            <line x1="12" y1="16" x2="12.01" y2="16" />
-                        </svg>
-                        <div>
-                            <p className="text-xs font-bold text-amber-700">Due Date: July 22nd</p>
-                            <p className="text-xs text-amber-600">Full package payment due from each guest (30 days prior)</p>
-                        </div>
-                    </div>
-                </div>
-            </SectionCard> */}
 
       {/* Hotel Info */}
       <SectionCard>
@@ -658,7 +640,7 @@ function EventInfoPanel({
           {[
             { label: "Check-in", value: "4 PM" },
             { label: "Check-out", value: "11 AM" },
-            { label: "Breakfast (The Atrium)", value: "6-11 AM" },
+            { label: "Payments", value: "Cashless Resort" },
           ].map(({ label, value }) => (
             <div key={label} className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -670,22 +652,6 @@ function EventInfoPanel({
         </div>
       </SectionCard>
 
-      {/* Tee Times / Itinerary
-            <SectionCard>
-                <SectionHeader>Itinerary &amp; Tee Times</SectionHeader>
-                <div className="divide-y divide-card-border">
-                    {TEE_TIMES.map(({ day, course, times, address }) => (
-                        <div key={day} className="px-4 py-3 flex flex-col gap-0.5">
-                            <p className="text-xs font-bold uppercase tracking-wider text-muted">{day}</p>
-                            <p className="text-sm font-semibold text-brand">{course}</p>
-                            <div className="flex items-center justify-between mt-0.5">
-                                <span className="text-sm text-brand/70">{times}</span>
-                                <MapLink address={address} label="Map" />
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            </SectionCard> */}
     </div>
   );
 }

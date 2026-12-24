@@ -20,9 +20,9 @@ export interface ApiCourse {
     country: string
   }
   tees: {
-    female?: ApiTee[]
-    male?: ApiTee[]
-  }
+    female?: ApiTee[] | null
+    male?: ApiTee[] | null
+  } | null
 }
 
 export const golfCourseApiService = {

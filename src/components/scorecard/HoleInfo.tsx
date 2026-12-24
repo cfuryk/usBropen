@@ -16,9 +16,10 @@ interface Props {
   holesPlayed?: number
   totalGross?: number | null
   isLocked?: boolean
+  totalHoles?: number
 }
 
-export function HoleInfo({ hole, currentScore, onSelect, navigation, hammerBar, golferName, courseHandicap, vsPar, holesPlayed, totalGross, isLocked }: Props) {
+export function HoleInfo({ hole, currentScore, onSelect, navigation, hammerBar, golferName, courseHandicap, vsPar, holesPlayed, totalGross, isLocked, totalHoles = 18 }: Props) {
   const [editing, setEditing] = useState(false)
   const [inputVal, setInputVal] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -45,7 +46,7 @@ export function HoleInfo({ hole, currentScore, onSelect, navigation, hammerBar, 
 
   function thruLabel() {
     if (holesPlayed === undefined) return '-'
-    if (holesPlayed === 18 && isLocked) return 'F'
+    if (holesPlayed === totalHoles && isLocked) return 'F'
     return `${holesPlayed}`
   }
 

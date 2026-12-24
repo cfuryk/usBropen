@@ -343,6 +343,7 @@ export function computeMatchScore(
   sideB: string[],
   scores: Record<string, Score>,
   useNet: boolean,
+  totalHoles = 18,
 ): {
   holeByHole: { hole: number; winner: 'A' | 'B' | 'tie'; aScore: number | null; bScore: number | null }[]
   aWins: number
@@ -359,7 +360,7 @@ export function computeMatchScore(
     return useNet ? hs.netScore : hs.grossScore
   }
 
-  for (let hole = 1; hole <= 18; hole++) {
+  for (let hole = 1; hole <= totalHoles; hole++) {
     const aScores = sideA.map((uid) => getScore(uid, hole)).filter((s): s is number => s !== null)
     const bScores = sideB.map((uid) => getScore(uid, hole)).filter((s): s is number => s !== null)
     if (aScores.length === 0 || bScores.length === 0) continue
@@ -376,7 +377,7 @@ export function computeMatchScore(
     else ties++
   }
   const holesPlayed = holeByHole.length
-  const holesRemaining = 18 - holesPlayed
+  const holesRemaining = totalHoles - holesPlayed
   const aUp = aWins - bWins
 
   let matchStatus: string

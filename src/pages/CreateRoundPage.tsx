@@ -80,6 +80,7 @@ export function CreateRoundPage() {
         tee?.yardage,
         tee?.rating,
         tee?.slope,
+        tee?.holes.length,
       )
       if (eventId) {
         await eventService.addRoundToEvent(eventId, roundId)

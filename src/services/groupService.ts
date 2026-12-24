@@ -81,6 +81,57 @@ export const groupService = {
     userService.addParticipantRoundId(golferId, roundId).catch(() => { /* non-critical */ })
   },
 
+  async addGuestToGroup(roundId: string, groupId: string, guestName: string): Promise<void> {
+    await updateDoc(groupDocPath(roundId, groupId), {
+      guestNames: arrayUnion(guestName),
+      updatedAt: serverTimestamp(),
+    })
+  },
+
+  async removeGuestFromGroup(roundId: string, groupId: string, guestName: string): Promise<void> {
+    await updateDoc(groupDocPath(roundId, groupId), {
+      guestNames: arrayRemove(guestName),
+      updatedAt: serverTimestamp(),
+    })
+  },
+
+  async updateGroupTeams(
+    roundId: string,
+    groupId: string,
+    teams: { teamA: string[]; teamB: string[] },
+    guestTeams: { teamA: string[]; teamB: string[] },
+  ): Promise<void> {
+    await updateDoc(groupDocPath(roundId, groupId), {
+      teams,
+      guestTeams,
+      updatedAt: serverTimestamp(),
+    })
+  },
+
+  async createGuestGroup(roundId: string, adminId: string, name?: string): Promise<string> {
+    const existingSnap = await getDocs(groupsPath(roundId))
+    const groupIndex = existingSnap.size
+    const autoName = name ?? `Group ${groupIndex + 1}`
+    const ref = await addDoc(groupsPath(roundId), {
+      roundId,
+      name: autoName,
+      golferIds: [],
+      golferNames: {},
+      guestNames: [],
+      teams: null,
+      groupAdminId: adminId,
+      status: 'pending' as GroupStatus,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+    await updateDoc(ref, { groupId: ref.id })
+    await updateDoc(doc(db, 'rounds', roundId), {
+      groupIds: arrayUnion(ref.id),
+      updatedAt: serverTimestamp(),
+    })
+    return ref.id
+  },
+
   async getGroup(roundId: string, groupId: string): Promise<Group | null> {
     const snap = await getDoc(groupDocPath(roundId, groupId))
     if (!snap.exists()) return null
@@ -260,17 +311,6 @@ export const groupService = {
       updatedAt: serverTimestamp(),
     })
     await batch.commit()
-  },
-
-  async updateGroupTeams(
-    roundId: string,
-    groupId: string,
-    teams: Group['teams'],
-  ): Promise<void> {
-    await updateDoc(groupDocPath(roundId, groupId), {
-      teams,
-      updatedAt: serverTimestamp(),
-    })
   },
 
   async startGroup(roundId: string, groupId: string): Promise<void> {

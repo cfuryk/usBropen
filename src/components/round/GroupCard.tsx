@@ -11,6 +11,11 @@ interface Props {
   isNetMatch?: boolean
 }
 
+type SlotEntry =
+  | { type: 'uid'; uid: string }
+  | { type: 'guest'; name: string }
+  | { type: 'empty' }
+
 export function GroupCard({ group, roundId, memberProfiles = {}, courseHandicaps = {}, isNetMatch = false }: Props) {
   const to = `/rounds/${roundId}/groups/${group.groupId}`
   const navigate = useNavigate()
@@ -19,21 +24,35 @@ export function GroupCard({ group, roundId, memberProfiles = {}, courseHandicaps
   const teamB = new Set(group.teams?.teamB ?? [])
   const hasTeams = teamA.size > 0 || teamB.size > 0
 
-  // If teams are set, show Team A in left column and Team B in right column.
-  // Otherwise fall back to the original golferIds order padded to 4 slots.
-  let leftSlots: (string | null)[]
-  let rightSlots: (string | null)[]
+  let leftSlots: SlotEntry[]
+  let rightSlots: SlotEntry[]
 
   if (hasTeams) {
-    leftSlots  = [group.teams!.teamA[0] ?? null, group.teams!.teamA[1] ?? null]
-    rightSlots = [group.teams!.teamB[0] ?? null, group.teams!.teamB[1] ?? null]
+    const emptySlot: SlotEntry = { type: 'empty' as const }
+    const teamASlots: SlotEntry[] = [
+      ...group.teams!.teamA.map((uid): SlotEntry => ({ type: 'uid', uid })),
+      ...(group.guestTeams?.teamA ?? []).map((name): SlotEntry => ({ type: 'guest', name })),
+      emptySlot, emptySlot,
+    ].slice(0, 2)
+    const teamBSlots: SlotEntry[] = [
+      ...group.teams!.teamB.map((uid): SlotEntry => ({ type: 'uid', uid })),
+      ...(group.guestTeams?.teamB ?? []).map((name): SlotEntry => ({ type: 'guest', name })),
+      emptySlot, emptySlot,
+    ].slice(0, 2)
+    leftSlots  = teamASlots
+    rightSlots = teamBSlots
   } else {
-    const padded = [...group.golferIds, null, null, null, null].slice(0, 4)
+    const allPlayers: SlotEntry[] = [
+      ...group.golferIds.map((uid): SlotEntry => ({ type: 'uid', uid })),
+      ...(group.guestNames ?? []).map((name): SlotEntry => ({ type: 'guest', name })),
+    ]
+    const empties: SlotEntry[] = [{ type: 'empty' }, { type: 'empty' }, { type: 'empty' }, { type: 'empty' }]
+    const padded: SlotEntry[] = [...allPlayers, ...empties].slice(0, 4)
     leftSlots  = [padded[0], padded[2]]
     rightSlots = [padded[1], padded[3]]
   }
 
-  // Stroke advantage indicator: only shown for net matches with teams and real courseHandicap data
+  // Stroke advantage indicator: only shown for net matches with teams
   let strokeIndicator: { team: 'A' | 'B'; diff: number } | null = null
   if (isNetMatch && hasTeams && Object.keys(courseHandicaps).length > 0) {
     const sumA = (group.teams?.teamA ?? []).reduce((acc, uid) => acc + (courseHandicaps[uid] ?? 0), 0)
@@ -44,13 +63,26 @@ export function GroupCard({ group, roundId, memberProfiles = {}, courseHandicaps
     }
   }
 
-  function slotClass(uid: string | null) {
-    if (!uid) return 'bg-brand/10 text-card-border'
+  function slotClass(slot: SlotEntry): string {
+    if (slot.type === 'empty') return 'bg-brand/10 text-card-border'
+    if (slot.type === 'guest') return 'bg-orange-50 text-orange-600 border border-orange-200'
     if (hasTeams) {
-      if (teamA.has(uid)) return 'bg-brand/20 text-brand border border-brand/30'
-      if (teamB.has(uid)) return 'bg-danger/20 text-danger border border-danger/30'
+      if (teamA.has(slot.uid)) return 'bg-brand/20 text-brand border border-brand/30'
+      if (teamB.has(slot.uid)) return 'bg-danger/20 text-danger border border-danger/30'
     }
     return 'bg-brand/10 text-brand'
+  }
+
+  function slotLabel(slot: SlotEntry): React.ReactNode {
+    if (slot.type === 'empty') return <span className="select-none">-</span>
+    if (slot.type === 'guest') return slot.name
+    return memberProfiles[slot.uid]?.displayName ?? '…'
+  }
+
+  function slotKey(slot: SlotEntry, ci: number, ri: number): string {
+    if (slot.type === 'uid') return slot.uid
+    if (slot.type === 'guest') return `guest-${slot.name}`
+    return `empty-${ci}-${ri}`
   }
 
   return (
@@ -78,12 +110,12 @@ export function GroupCard({ group, roundId, memberProfiles = {}, courseHandicaps
                   Team {ci === 0 ? 'A' : 'B'}
                 </span>
               )}
-              {col.map((uid, ri) => (
+              {col.map((slot, ri) => (
                 <div
-                  key={uid ?? `empty-${ci}-${ri}`}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold truncate min-w-0 ${slotClass(uid)}`}
+                  key={slotKey(slot, ci, ri)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold truncate min-w-0 ${slotClass(slot)}`}
                 >
-                  {uid ? (memberProfiles[uid]?.displayName ?? '…') : <span className="select-none">-</span>}
+                  {slotLabel(slot)}
                 </div>
               ))}
             </div>

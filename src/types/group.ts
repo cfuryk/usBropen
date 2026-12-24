@@ -10,6 +10,8 @@ export interface Group {
   name: string | null
   golferIds: string[]
   golferNames: Record<string, string>
+  guestNames?: string[]
+  guestTeams?: { teamA: string[]; teamB: string[] }
   teams: { teamA: string[]; teamB: string[] } | null
   groupAdminId?: string
   /** uid of the player currently holding the scorecard editing lock (scramble only) */

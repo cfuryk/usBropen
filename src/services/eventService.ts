@@ -195,6 +195,18 @@ export const eventService = {
     )
   },
 
+  /** Remove all memberIds who are not values in linkedParticipants, keeping the event creator. */
+  async removeUnlinkedMembers(eventId: string): Promise<string[]> {
+    const event = await this.getEvent(eventId)
+    if (!event) return []
+    const linkedUids = new Set(Object.values(event.linkedParticipants ?? {}))
+    const toRemove = event.memberIds.filter(
+      (uid) => uid !== event.createdBy && !linkedUids.has(uid)
+    )
+    await Promise.all(toRemove.map((uid) => this.removeParticipant(eventId, uid)))
+    return toRemove
+  },
+
   async castBestInShowVote(eventId: string, voterUid: string, nomineeName: string): Promise<void> {
     await updateDoc(doc(db, 'events', eventId), {
       [`bestInShowVotes.${voterUid}`]: nomineeName,

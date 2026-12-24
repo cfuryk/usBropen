@@ -205,7 +205,7 @@ export function MatchScoreSummary({ match, isBBMatchRound, groups, allScores, ho
                   const vsPar = useNet
                     ? calculateTotalNetVsPar(sc.scores, holes)
                     : calculateTotalVsPar(sc.scores, holes)
-                  const thru = holesPlayed === 18 && sc.isLocked ? 'F' : holesPlayed > 0 ? `${holesPlayed}` : '-'
+                  const thru = holesPlayed === holes.length && sc.isLocked ? 'F' : holesPlayed > 0 ? `${holesPlayed}` : '-'
                   const vsParColor = holesPlayed > 0
                     ? (vsPar < 0 ? 'text-danger' : vsPar > 0 ? 'text-[#3A6280]' : 'text-brand')
                     : 'text-muted'

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useCourses } from "@/hooks/useCourses";
 import { courseService } from "@/services/courseService";
-import type { ApiCourse, ApiTee } from "@/services/golfCourseApiService";
+import { golfCourseApiService, type ApiCourse, type ApiTee } from "@/services/golfCourseApiService";
 import { apiTeeToTee, displayCourseName } from "@/lib/courseApiMapper";
 import { CourseSearchBox } from "./CourseSearchBox";
 import { ApiTeeSelector } from "./ApiTeeSelector";
@@ -16,7 +16,7 @@ interface Props {
   label?: string;
 }
 
-type ImportStep = "search" | "select-tees" | "saving";
+type ImportStep = "search" | "loading" | "select-tees" | "saving";
 
 export function CourseSelector({
   value,
@@ -33,8 +33,16 @@ export function CourseSelector({
   const [selectedTees, setSelectedTees] = useState<ApiTee[]>([]);
   const [importError, setImportError] = useState("");
 
-  function handleApiCourseSelect(course: ApiCourse) {
-    setApiCourse(course);
+  async function handleApiCourseSelect(course: ApiCourse) {
+    setImportStep("loading");
+    setImportError("");
+    const full = await golfCourseApiService.getCourse(course.id);
+    if (!full) {
+      setImportError("Failed to load course details. Please try again.");
+      setImportStep("search");
+      return;
+    }
+    setApiCourse(full);
     setSelectedTees([]);
     setImportStep("select-tees");
   }
@@ -102,6 +110,7 @@ export function CourseSelector({
           onChange={onChange}
           options={[...courses]
             .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""))
+            .filter((c, i, arr) => arr.findIndex((x) => x.name === c.name) === i)
             .map((c) => ({ value: c.courseId, label: c.name }))}
           placeholder="Select a course"
           error={error}
@@ -135,6 +144,13 @@ export function CourseSelector({
                 Back to course list
               </Button>
             </>
+          )}
+
+          {importStep === "loading" && (
+            <div className="flex items-center justify-center gap-3 py-6">
+              <Spinner size="sm" />
+              <p className="text-muted text-sm">Loading course details...</p>
+            </div>
           )}
 
           {importStep === "select-tees" && apiCourse && (

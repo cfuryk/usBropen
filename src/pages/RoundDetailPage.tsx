@@ -557,7 +557,7 @@ export function RoundDetailPage() {
               size="sm"
               loading={joining}
               onClick={() => {
-                const hasSpace = groups.some((g) => g.golferIds.length < 4);
+                const hasSpace = groups.some((g) => g.golferIds.length + (g.guestNames?.length ?? 0) < 4);
                 hasSpace ? setJoinPickerOpen(true) : handleJoin();
               }}
             >
@@ -572,7 +572,7 @@ export function RoundDetailPage() {
               size="sm"
               loading={joining}
               onClick={() => {
-                const hasSpace = groups.some((g) => g.golferIds.length < 4);
+                const hasSpace = groups.some((g) => g.golferIds.length + (g.guestNames?.length ?? 0) < 4);
                 hasSpace ? setJoinPickerOpen(true) : handleJoin();
               }}
             >
@@ -758,7 +758,7 @@ export function RoundDetailPage() {
             </div>
             <div className="p-4 flex flex-col gap-3">
               {groups
-                .filter((g) => g.golferIds.length < 4)
+                .filter((g) => g.golferIds.length + (g.guestNames?.length ?? 0) < 4)
                 .map((g) => (
                   <button
                     key={g.groupId}
@@ -771,7 +771,7 @@ export function RoundDetailPage() {
                       {g.name ?? "Group"}
                     </p>
                     <p className="text-xs text-muted mt-0.5">
-                      {g.golferIds.length} / 4 players
+                      {g.golferIds.length + (g.guestNames?.length ?? 0)} / 4 players
                     </p>
                   </button>
                 ))}

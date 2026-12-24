@@ -28,5 +28,8 @@ export function displayCourseName(course: ApiCourse): string {
 }
 
 export function allApiTees(course: ApiCourse): ApiTee[] {
-  return [...(course.tees.male ?? []), ...(course.tees.female ?? [])]
+  if (!course.tees) return []
+  const male = Array.isArray(course.tees.male) ? course.tees.male : []
+  const female = Array.isArray(course.tees.female) ? course.tees.female : []
+  return [...male, ...female]
 }

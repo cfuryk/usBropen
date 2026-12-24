@@ -45,8 +45,8 @@ export const BROPEN_HISTORY: BropenYear[] = [
   {
     year: 2026,
     location: 'Squaw Creek Country Club',
-    scrambleWinners: ['TBD'],
-    bestInShow: 'TBD',
+    scrambleWinners: ['Josh Dvorchak','Brandon Pfaff','Nick Wasylik','Eric Kirsch'],
+    bestInShow: 'Nick Wasylik',
     logo: '/images/events/2026.png',
   },
   {
@@ -54,6 +54,6 @@ export const BROPEN_HISTORY: BropenYear[] = [
     location: 'Pinehurst Resort',
     scrambleWinners: ['TBD'],
     bestInShow: 'TBD',
-    logo: '/images/events/2027.png',
+    logo: '/images/events/2027_2.png',
   },
 ]

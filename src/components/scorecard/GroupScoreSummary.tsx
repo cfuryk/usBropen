@@ -13,7 +13,7 @@ interface Props {
 
 function thruLabel(holesPlayed: number, isLocked?: boolean) {
   if (holesPlayed === 0) return '-'
-  if (holesPlayed === 18 && isLocked) return 'F'
+  if (holesPlayed === holes.length && isLocked) return 'F'
   return `${holesPlayed}`
 }
 

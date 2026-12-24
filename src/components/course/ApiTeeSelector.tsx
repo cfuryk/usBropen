@@ -8,8 +8,8 @@ interface Props {
 }
 
 export function ApiTeeSelector({ course, selectedTees, onToggle }: Props) {
-  const maleTees = course.tees.male ?? [];
-  const femaleTees = course.tees.female ?? [];
+  const maleTees = Array.isArray(course.tees?.male) ? course.tees!.male! : [];
+  const femaleTees = Array.isArray(course.tees?.female) ? course.tees!.female! : [];
   const allTees = allApiTees(course);
 
   function isSelected(tee: ApiTee) {

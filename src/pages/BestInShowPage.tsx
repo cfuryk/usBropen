@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { eventService } from "@/services/eventService";
 import { userService } from "@/services/userService";
 import type { GolfEvent, UserProfile } from "@/types";
-import { BROPEN_2026_PARTICIPANTS } from "@/data/bropen2026Participants";
+import { BROPEN_PARTICIPANTS } from "@/data/bropenParticipants";
 import { Spinner } from "@/components/ui";
 
 const PLACES = ["1st", "2nd", "3rd", "4th", "5th"];
@@ -83,7 +83,7 @@ export function BestInShowPage() {
     const linkedMap: Record<string, string> = {};
 
     for (const profile of memberProfiles) {
-      const byEmail = BROPEN_2026_PARTICIPANTS.find(
+      const byEmail = BROPEN_PARTICIPANTS.find(
         (p) => p.email.toLowerCase() === profile.email.toLowerCase(),
       );
       if (byEmail) linkedMap[profile.uid] = byEmail.name;
@@ -94,7 +94,7 @@ export function BestInShowPage() {
         event.linkedParticipants,
       )) {
         const emailRestored = emailKey.replace(/_/g, ".");
-        const participant = BROPEN_2026_PARTICIPANTS.find(
+        const participant = BROPEN_PARTICIPANTS.find(
           (p) => p.email.toLowerCase() === emailRestored.toLowerCase(),
         );
         if (participant) linkedMap[linkedUid] = participant.name;
@@ -123,7 +123,7 @@ export function BestInShowPage() {
       {/* Header */}
       <div className="bg-brand rounded-xl px-5 pt-4 pb-5 text-white">
         <p className="text-xs text-white/60 uppercase tracking-widest font-semibold">
-          US Bropen 2026
+          US Bropen 2027
         </p>
         <h1 className="text-xl font-extrabold mt-0.5">
           {locked ? "Best in Show Results" : "Best in Show - Vote"}
@@ -240,7 +240,7 @@ export function BestInShowPage() {
         <>
           <p className="text-sm text-muted px-1">Select one participant:</p>
           <div className="flex flex-col gap-2">
-            {[...BROPEN_2026_PARTICIPANTS]
+            {[...BROPEN_PARTICIPANTS]
               .sort((a, b) => a.name.localeCompare(b.name))
               .map((p) => {
                 const isSelected = selected === p.name;

@@ -190,15 +190,15 @@ export function ScorecardPage() {
         : null
 
     const myHolesScored = myScore?.scores.length ?? 0
-    const allMyHolesScored = myHolesScored === 18
+    const allMyHolesScored = myHolesScored === tee.holes.length
     const isMyScoreLocked = myScore?.isLocked ?? false
 
     const nav = (
         <HoleNavigation
             currentHole={currentHole}
-            totalHoles={18}
+            totalHoles={tee.holes.length}
             onPrev={() => handleHoleChange(Math.max(1, currentHole - 1))}
-            onNext={() => handleHoleChange(Math.min(18, currentHole + 1))}
+            onNext={() => handleHoleChange(Math.min(tee.holes.length, currentHole + 1))}
             allScored={allMyHolesScored && !isMyScoreLocked}
             onReview={() => navigate(`/rounds/${roundId}/groups/${groupId}/sign`)}
             strokes={isNetRound && myScore && !isScramble ? myStrokes : 0}
@@ -229,6 +229,7 @@ export function ScorecardPage() {
             myScore.golferId,
             { hole: currentHole, grossScore, netScore },
             myScore.scores,
+            tee.holes.length,
         )
     }
 
@@ -423,6 +424,7 @@ export function ScorecardPage() {
                                 holesPlayed={myScore?.scores.length ?? 0}
                                 totalGross={myTotalGross}
                                 isLocked={isMyScoreLocked}
+                                totalHoles={tee.holes.length}
                             />
                         )}
                         {/* BB match play status bar — shown on scoring tab for match rounds */}
