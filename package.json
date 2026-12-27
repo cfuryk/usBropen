@@ -13,8 +13,10 @@
         "seed:clean": "node scripts/seed.mjs --clean"
     },
     "dependencies": {
+        "@heroicons/react": "^2.2.0",
         "@hookform/resolvers": "^3.9.0",
         "firebase": "^10.14.0",
+        "konsta": "^3.1.4",
         "react": "^18.3.1",
         "react-dom": "^18.3.1",
         "react-hook-form": "^7.54.0",

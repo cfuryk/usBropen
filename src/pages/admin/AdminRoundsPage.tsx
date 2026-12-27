@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { roundService } from '@/services/roundService'
 import { RoundCard } from '@/components/round/RoundCard'
-import { Spinner, Card, Button } from '@/components/ui'
+import { Card, Button, Spinner } from '@/components/ui'
 import type { Round } from '@/types'
 
 const COMPLETED_PAGE_SIZE = 20
@@ -57,7 +57,7 @@ export function AdminRoundsPage() {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-12"><Spinner /></div>
+        <Spinner/>
       ) : rounds.length === 0 ? (
         <Card className="p-6 text-center">
           <p className="text-muted">No active or pending rounds.</p>

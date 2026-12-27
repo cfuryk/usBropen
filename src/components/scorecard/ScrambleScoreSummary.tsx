@@ -11,9 +11,9 @@ interface Props {
   groupId: string
 }
 
-function thruLabel(holesPlayed: number, isLocked?: boolean) {
+function thruLabel(holesPlayed: number, totalHoles: number, isLocked?: boolean) {
   if (holesPlayed === 0) return '-'
-  if (holesPlayed === holes.length && isLocked) return 'F'
+  if (holesPlayed === totalHoles && isLocked) return 'F'
   return `${holesPlayed}`
 }
 
@@ -99,7 +99,7 @@ export function ScrambleScoreSummary({ groups, allScores, holes, roundId, groupI
                       {vsPar !== null ? formatVsPar(vsPar) : '-'}
                     </p>
                     <p className="text-sm font-bold text-brand w-10">
-                      {thruLabel(holesPlayed, score?.isLocked)}
+                      {thruLabel(holesPlayed, holes.length, score?.isLocked)}
                     </p>
                     <p className="text-sm font-bold text-brand w-10">
                       {total !== null ? total : '-'}

@@ -1,18 +1,18 @@
 import { useState, useEffect } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { userService } from '@/services/userService'
 import { profileUpdateSchema, ProfileUpdateFormData } from '@/schemas/userSchemas'
-import { Input, Button, Alert, Card } from '@/components/ui'
 import { formatHandicap } from '@/lib/formatters'
+import { List, ListInput, Button } from 'konsta/react'
 
 export function ProfilePage() {
     const { currentUser, userProfile } = useAuth()
     const [error, setError] = useState('')
     const navigate = useNavigate()
-    const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<ProfileUpdateFormData>({
+    const { control, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<ProfileUpdateFormData>({
         resolver: zodResolver(profileUpdateSchema),
         defaultValues: { displayName: '' },
     })
@@ -35,26 +35,41 @@ export function ProfilePage() {
     }
 
     return (
-        <div className="flex flex-col gap-4">
-            <h2 className="text-xl font-bold text-brand">Profile</h2>
-            <Card className="p-4">
-                <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-                    {error && <Alert message={error} />}
-                    <Input label="Display Name" {...register('displayName')} error={errors.displayName?.message} />
-                    <div className="flex flex-col gap-1 text-sm text-muted">
-                        <span>Email: {userProfile?.email}</span>
-                        <span>
-                            Handicap:{' '}
-                            <span className="text-brand font-medium">
-                                {userProfile?.teeSheetHandicap != null
-                                    ? formatHandicap(userProfile.teeSheetHandicap)
-                                    : 'Not enough rounds'}
-                            </span>
-                        </span>
-                    </div>
-                    <Button type="submit" loading={isSubmitting}>Save Changes</Button>
-                </form>
-            </Card>
-        </div>
+        <>
+            {/*<BlockTitle>Profile</BlockTitle>*/}
+            {error && <div className="px-4 py-2 text-red-500 text-sm">{error}</div>}
+            <List insetIos strongIos>
+                <Controller
+                    name="displayName"
+                    control={control}
+                    render={({ field }) => (
+                        <ListInput
+                            outline
+                            label="Display Name"
+                            type="text"
+                            placeholder="Your display name"
+                            value={field.value}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement>) => field.onChange(e.target.value)}
+                            onBlur={field.onBlur}
+                            info={errors.displayName?.message}
+                        />
+                    )}
+                />
+                <ListInput disabled readOnly label="Email" value={userProfile?.email} />
+                <ListInput disabled readOnly label="USBO Golfer ID" value={currentUser ? `USBO-${currentUser.uid.slice(-6).toUpperCase()}` : '—'} />
+                <ListInput disabled readOnly label="USBO Handicap"
+                    value={
+                        userProfile?.teeSheetHandicap != null
+                            ? formatHandicap(userProfile.teeSheetHandicap)
+                            : 'Not enough rounds'
+                    }
+                />
+            </List>
+            <div className="px-4 mt-4">
+                <Button rounded onClick={handleSubmit(onSubmit)} disabled={isSubmitting}>
+                    {isSubmitting ? 'Saving...' : 'Save Changes'}
+                </Button>
+            </div>
+        </>
     )
 }

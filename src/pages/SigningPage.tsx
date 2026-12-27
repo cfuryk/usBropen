@@ -5,7 +5,7 @@ import { useScore } from '@/hooks/useScore'
 import { scoreService } from '@/services/scoreService'
 import { groupService } from '@/services/groupService'
 import { ScorecardGrid } from '@/components/scorecard/ScorecardGrid'
-import { Spinner, Alert, Button } from '@/components/ui'
+import { Alert, Button, Spinner } from '@/components/ui'
 
 export function SigningPage() {
   const { roundId, groupId } = useParams<{ roundId: string; groupId: string }>()
@@ -17,9 +17,7 @@ export function SigningPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center pt-16">
-        <Spinner size="lg" />
-      </div>
+      <Spinner/>
     )
   }
 

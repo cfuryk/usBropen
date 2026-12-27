@@ -11,9 +11,9 @@ interface Props {
   groupId: string
 }
 
-function thruLabel(holesPlayed: number, isLocked?: boolean) {
+function thruLabel(holesPlayed: number, totalHoles: number, isLocked?: boolean) {
   if (holesPlayed === 0) return '-'
-  if (holesPlayed === holes.length && isLocked) return 'F'
+  if (holesPlayed === totalHoles && isLocked) return 'F'
   return `${holesPlayed}`
 }
 
@@ -72,7 +72,7 @@ export function GroupScoreSummary({ scores, holes, isNet, roundId, groupId }: Pr
                     <p className={`text-sm font-bold w-10 ${vsPar !== null ? vsParColor : 'text-muted'}`}>
                       {vsPar !== null ? formatVsPar(vsPar) : '-'}
                     </p>
-                    <p className="text-sm font-bold text-brand w-10">{thruLabel(holesPlayed, sc.isLocked)}</p>
+                    <p className="text-sm font-bold text-brand w-10">{thruLabel(holesPlayed, holes.length, sc.isLocked)}</p>
                     <p className="text-sm font-bold text-brand w-10">{holesPlayed > 0 ? gross : '-'}</p>
                   </div>
                 </div>

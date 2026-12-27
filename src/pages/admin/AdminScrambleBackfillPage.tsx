@@ -4,7 +4,7 @@ import { scrambleService } from "@/services/scrambleService";
 import { courseService } from "@/services/courseService";
 import type { Course } from "@/types";
 import type { ScrambleRound } from "@/types/scramble";
-import { Spinner, Button } from "@/components/ui";
+import { Button, Spinner } from "@/components/ui";
 import { formatDate } from "@/lib/formatters";
 
 export function AdminScrambleBackfillPage() {
@@ -58,9 +58,7 @@ export function AdminScrambleBackfillPage() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-12">
-          <Spinner />
-        </div>
+        <Spinner/>
       ) : rounds.length === 0 ? (
         <div className="bg-card-bg border border-card-border rounded-xl px-4 py-8 text-center">
           <p className="text-sm font-semibold text-brand">All done!</p>

@@ -1,6 +1,10 @@
+import { Preloader } from 'konsta/react'
+
 export function Spinner({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
-  const s = { sm: 'h-4 w-4', md: 'h-8 w-8', lg: 'h-12 w-12' }[size]
+  const s = { sm: 'w-6 h-6', md: 'w-10 h-10', lg: 'w-16 h-16' }[size]
   return (
-    <div className={`${s} animate-spin rounded-full border-4 border-card-border border-t-brand`} />
+    <div className="w-full h-full flex items-center justify-center">
+      <Preloader className={s} />
+    </div>
   )
 }

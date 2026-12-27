@@ -37,7 +37,7 @@ export function GolferCardPage() {
     })
   }, [targetUid])
 
-  if (loading) return <div className="flex justify-center pt-16"><Spinner size="lg" /></div>
+  if (loading) return <div className="flex justify-center pt-16"><Spinner/></div>
   if (!profile) return <p className="text-center text-muted pt-16">Golfer not found.</p>
 
   const completed = scores.filter((s) => s.grossScore > 0)

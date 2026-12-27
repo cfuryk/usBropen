@@ -29,7 +29,7 @@ export function AdminPage() {
     <div className="flex flex-col gap-4">
       <h2 className="text-xl font-bold text-brand">Users</h2>
       {loading ? (
-        <div className="flex justify-center py-12"><Spinner /></div>
+        <Spinner/>
       ) : (
         <Card>
           {users.map((user) => (

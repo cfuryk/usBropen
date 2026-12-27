@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { golferScoreService } from "@/services/golferScoreService";
-import { Spinner, Card, Button, Input } from "@/components/ui";
+import { Card, Button, Input, Spinner } from "@/components/ui";
 import { formatDate, formatHandicap } from "@/lib/formatters";
 import type { GolferScore } from "@/types";
 
@@ -109,9 +109,7 @@ export function AdminScoresPage() {
       </Card>
 
       {loading ? (
-        <div className="flex justify-center py-12">
-          <Spinner />
-        </div>
+        <Spinner/>
       ) : filtered.length === 0 ? (
         <Card className="p-6 text-center">
           <p className="text-muted">No scores found.</p>

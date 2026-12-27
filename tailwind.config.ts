@@ -1,5 +1,8 @@
 /** @type {import('tailwindcss').Config} */
-export default {
+const konstaConfig = require('konsta/config')
+
+export default konstaConfig({
+  darkMode: 'class',
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -20,4 +23,4 @@ export default {
     },
   },
   plugins: [],
-}
+})
