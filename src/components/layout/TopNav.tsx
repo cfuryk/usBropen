@@ -45,9 +45,10 @@ function MenuSheet(props:{initials:string}) {
         >
           <Page>
             <Navbar
+              innerClassName="!h-full"
               title="Menu"
               style={{
-                backgroundColor: colorMainBlack, 
+                backgroundColor: colorMainBlack,
                 borderBottom: borderMain,
                 height: "50px"
               }}
@@ -105,22 +106,22 @@ export function TopNav() {
 
   return (
       <Navbar
+        innerClassName="!h-full"
         style={{
-          backgroundColor: colorMainBlack, 
+          backgroundColor: colorMainBlack,
           borderBottom: borderMain,
-          height: "50px"
+          height: "55px",
         }}
         left={
-          <Link
-            to="/">
-            <img src="/images/events/USBROPEN_Basic_27.png"
-            alt="TeeSheet"
-            style={{height: "35px"}}
-          />
-          </Link>
+          <div className="flex items-center h-full">
+            <Link to="/">
+              <img src="/images/events/USBROPEN_Basic_27.png" alt="TeeSheet" style={{ height: '35px' }} />
+            </Link>
+          </div>
         }
         right={
-          userProfile?.scrambleAccess && (
+          <div className="flex items-center gap-2 h-full">
+            {userProfile?.scrambleAccess && (
               <Link
                 to="/scramble"
                 className={`inline-flex items-center px-3 h-8 rounded-lg text-sm font-bold transition-colors ${
@@ -131,8 +132,9 @@ export function TopNav() {
               >
                 Scramble
               </Link>
-            ) &&
-          <MenuSheet initials={initials}/>
+            )}
+            <MenuSheet initials={initials} />
+          </div>
         }
     />
   )

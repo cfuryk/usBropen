@@ -45,29 +45,6 @@ export function AdminUsersPage() {
             return (
               <Card
                 key={user.uid ?? user.email}
-                footer={
-                  <div className="flex items-center justify-between">
-                                          <div className="flex items-center gap-2">
-                    <Button rounded small onClick={() => navigate(`/golfer/${user.uid}`)}>
-                      View Card
-                    </Button>
-                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs opacity-50">Admin</span>
-                        <Toggle
-                          checked={user.isAdmin ?? false}
-                          onChange={() => handleToggleAdmin(user.uid, !user.isAdmin)}
-                        />
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs opacity-50">Scramble</span>
-                        <Toggle
-                          checked={user.scrambleAccess ?? false}
-                          onChange={() => handleToggleScramble(user.uid, !(user.scrambleAccess ?? false))}
-                        />
-                      </div>
-                  </div>
-                }
               >
                 <p className="font-bold text-base">
                   {user.displayName}
@@ -80,6 +57,27 @@ export function AdminUsersPage() {
                     {user.teeSheetHandicap != null ? formatHandicap(user.teeSheetHandicap) : '—'}
                   </span>
                 </p>
+                <div className="flex flex-col gap-3 mt-3 pt-3 border-t ios:border-white/10">
+                  <Button rounded small onClick={() => navigate(`/golfer/${user.uid}`)}>
+                    View Handicap Card
+                  </Button>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs opacity-50">Admin</span>
+                      <Toggle
+                        checked={user.isAdmin ?? false}
+                        onChange={() => handleToggleAdmin(user.uid, !user.isAdmin)}
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs opacity-50">Scramble</span>
+                      <Toggle
+                        checked={user.scrambleAccess ?? false}
+                        onChange={() => handleToggleScramble(user.uid, !(user.scrambleAccess ?? false))}
+                      />
+                    </div>
+                  </div>
+                </div>
               </Card>
             )
           })}

@@ -3,6 +3,7 @@ import { USBROPEN_EVENT_ID } from "@/config/usbropen";
 import {Button, Card, Chip} from 'konsta/react';
 import { useNavigate } from 'react-router-dom'
 import { Spinner } from "@/components/ui";
+import { USBropenCard } from "@/components/ui/Card";
 
 export function TeeSheetPage() {
   const navigate = useNavigate();
@@ -21,11 +22,10 @@ export function TeeSheetPage() {
         outline
         onClick={() => navigate(`/events/${USBROPEN_EVENT_ID}`)}
         footer={
-          <>
-          <Chip className="m-0.5">April 8-11</Chip>
-          <Chip className="m-0.5">6 Rounds</Chip>
-          <Chip className="m-0.5">12 Golfers</Chip>
-          </>
+          <div className="flex justify-around w-full">
+            <Chip>April 8-11</Chip>
+            <Chip>6 Rounds</Chip>
+          </div>
         }
       >
       <div
@@ -43,7 +43,7 @@ export function TeeSheetPage() {
       />
       </Card>
       {/* AD-HOC ROUND AND SCORES */}
-      <Card
+      {/*<Card
         outline
         header="Track Your Handicap"
         footer={
@@ -59,7 +59,18 @@ export function TeeSheetPage() {
             For those that do not have a GHIN (handicap index), the US Bropen
             app enables you to use an electronic scorecard to track your rounds
             leading up to the trip, to get a handicap.
-      </Card>
+      </Card>*/}
+      <USBropenCard
+        body="Use the US Bropen app to track your scores and get a handicap index."
+        footer={
+          <Button
+            rounded
+            onClick={() => navigate("/rounds/new")}
+            >
+              Play Single Round
+          </Button>
+        }
+      />
     </>
   );
 }
