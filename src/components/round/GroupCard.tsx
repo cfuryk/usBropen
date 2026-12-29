@@ -1,6 +1,8 @@
 import { useNavigate } from 'react-router-dom'
 import type { Group, UserProfile } from '@/types'
-import { Card } from '@/components/ui'
+import { Card } from 'konsta/react'
+import { colorMainBlue, colorMainRed } from '../layout/css'
+import { Chip } from '@/components/ui/Chip'
 
 interface Props {
   group: Group
@@ -63,14 +65,14 @@ export function GroupCard({ group, roundId, memberProfiles = {}, courseHandicaps
     }
   }
 
-  function slotClass(slot: SlotEntry): string {
-    if (slot.type === 'empty') return 'bg-brand/10 text-card-border'
-    if (slot.type === 'guest') return 'bg-orange-50 text-orange-600 border border-orange-200'
+  function slotProps(slot: SlotEntry): { color: string } | null {
+    if (slot.type === 'empty') return null
+    if (slot.type === 'guest') return { color: '#f97316' }
     if (hasTeams) {
-      if (teamA.has(slot.uid)) return 'bg-brand/20 text-brand border border-brand/30'
-      if (teamB.has(slot.uid)) return 'bg-danger/20 text-danger border border-danger/30'
+      if (teamA.has(slot.uid)) return { color: colorMainBlue }
+      if (teamB.has(slot.uid)) return { color: colorMainRed }
     }
-    return 'bg-brand/10 text-brand'
+    return { color: colorMainBlue }
   }
 
   function slotLabel(slot: SlotEntry): React.ReactNode {
@@ -87,18 +89,15 @@ export function GroupCard({ group, roundId, memberProfiles = {}, courseHandicaps
 
   return (
     <button type="button" onClick={() => navigate(to)} className="w-full text-left">
-      <Card className="p-4 hover:border-card-border transition-colors">
+      <Card outline style={{ marginBottom: 0 }}>
         <div className="mb-3">
           <div className="flex items-center justify-between">
-            <p className="font-semibold text-brand">{group.name ?? 'Group'}</p>
+            <p className="font-semibold">{group.name ?? 'Group'}</p>
             {strokeIndicator && (
-              <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                strokeIndicator.team === 'A'
-                  ? 'bg-brand/20 text-brand'
-                  : 'bg-danger/20 text-danger'
-              }`}>
-                Team {strokeIndicator.team} +{strokeIndicator.diff} strokes
-              </span>
+              <Chip
+                label={`Team ${strokeIndicator.team} +${strokeIndicator.diff} strokes`}
+                color={strokeIndicator.team === 'A' ? colorMainBlue : colorMainRed}
+              />
             )}
           </div>
         </div>
@@ -106,18 +105,32 @@ export function GroupCard({ group, roundId, memberProfiles = {}, courseHandicaps
           {[leftSlots, rightSlots].map((col, ci) => (
             <div key={ci} className="flex flex-col gap-1.5">
               {hasTeams && (
-                <span className={`text-xs font-semibold ${ci === 0 ? 'text-brand' : 'text-danger'}`}>
-                  Team {ci === 0 ? 'A' : 'B'}
-                </span>
+                <Chip
+                  label={`Team ${ci === 0 ? 'A' : 'B'}`}
+                  color={ci === 0 ? colorMainBlue : colorMainRed}
+                />
               )}
-              {col.map((slot, ri) => (
-                <div
-                  key={slotKey(slot, ci, ri)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold truncate min-w-0 ${slotClass(slot)}`}
-                >
-                  {slotLabel(slot)}
-                </div>
-              ))}
+              {col.map((slot, ri) => {
+                const props = slotProps(slot)
+                if (!props) {
+                  return (
+                    <div
+                      key={slotKey(slot, ci, ri)}
+                      className="px-3 py-1.5 rounded-full text-xs font-semibold bg-black/5 ios:bg-white/5 text-black/20 ios:text-white/20"
+                    >
+                      <span className="select-none">-</span>
+                    </div>
+                  )
+                }
+                return (
+                  <Chip
+                    key={slotKey(slot, ci, ri)}
+                    label={slotLabel(slot)}
+                    color={props.color}
+                    size="md"
+                  />
+                )
+              })}
             </div>
           ))}
         </div>

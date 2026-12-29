@@ -1,4 +1,4 @@
-import { Card } from 'konsta/react';
+import { USBropenCard } from '@/components/ui/Card';
 import { useNavigate } from 'react-router-dom'
 
 export function CreateRoundChoicePage() {
@@ -6,20 +6,16 @@ export function CreateRoundChoicePage() {
 
   return (
     <>
-      <Card
-        outline
-        header="Full Round"
-        onClick={() => navigate('/rounds/new/full')}
-      >
-        Create a round on the TeeSheet, invite players, track live scoring hole-by-hole, and sign off on completion.
-      </Card>
-      <Card
-        outline
-        header="Enter Score"
-        onClick={() => navigate('/rounds/new/score')}
-      >
-        Quickly log a completed round by entering your total score. Great for rounds already played.
-      </Card>
+    <USBropenCard
+      header="Full Round"
+      body="Create a round on the TeeSheet, invite players, track live scoring hole-by-hole, and sign off on completion."
+      onClick={() => navigate('/rounds/new/full')}
+    />
+    <USBropenCard
+      header="Enter Score"
+      body="Quickly log a completed round by entering your total score. Great for rounds already played."
+      onClick={() => navigate('/rounds/new/score')}
+    />
     </>
   )
 }

@@ -4,12 +4,12 @@ import { useLocation, useNavigate, Link} from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { Button, Navbar, Page, Panel, Link as KonstaLink, Icon, MenuList, MenuListItem } from 'konsta/react';
 import { borderMain, colorMainBlack } from './css';
-import { ArrowTrendingUpIcon, CloudArrowDownIcon, IdentificationIcon, ShieldExclamationIcon, UserCircleIcon, XMarkIcon } from '@heroicons/react/24/solid'
+import { ChartBarIcon, CloudArrowDownIcon, IdentificationIcon, MinusCircleIcon, ShieldExclamationIcon, UserCircleIcon, XMarkIcon } from '@heroicons/react/24/solid'
 
 function MenuSheet(props:{initials:string}) {
 
   const [menuSheetOpened, setMenuSheetOpened] = useState(false);
-  const { currentUser, userProfile } = useAuth()
+  const { currentUser, userProfile, signOut } = useAuth()
   const navigate = useNavigate();
 
   async function handleClearCache() {
@@ -69,7 +69,7 @@ function MenuSheet(props:{initials:string}) {
                 <MenuListItem
                   title="My Scores"
                   onClick={() => actionRoute("/my-scores")}
-                  media={<ArrowTrendingUpIcon className="w-6 h-6 text-white" />}
+                  media={<ChartBarIcon className="w-6 h-6 text-white" />}
                 />
                 {currentUser && (<MenuListItem
                   title="My Handicap Card"
@@ -85,6 +85,11 @@ function MenuSheet(props:{initials:string}) {
                   title="Update App"
                   onClick={() => handleClearCache()}
                   media={<CloudArrowDownIcon className="w-6 h-6 text-white" />}
+                />
+                <MenuListItem
+                  title="Logout"
+                  onClick={() => signOut()}
+                  media={<MinusCircleIcon className="w-6 h-6 text-white" />}
                 />
             </MenuList>
           </Page>

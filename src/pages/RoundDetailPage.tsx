@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { userService } from "@/services/userService";
 import { useRound } from "@/hooks/useRound";
@@ -12,10 +12,12 @@ import { golferScoreService } from "@/services/golferScoreService";
 import { courseService } from "@/services/courseService";
 import { eventService } from "@/services/eventService";
 import { GroupCard } from "@/components/round/GroupCard";
-import { RoundCard } from "@/components/round/RoundCard";
+import { EventRoundCard } from "@/components/round/RoundCard";
 import { ManageGroupsModal } from "@/components/round/ManageGroupsModal";
 import { GroupPlannerModal } from "@/components/round/GroupPlannerModal";
-import { Button, Spinner, Alert } from "@/components/ui";
+import { Spinner, Alert } from "@/components/ui";
+import { Button, Dialog, DialogButton } from "konsta/react";
+import { colorMainRed } from "@/components/layout/css";
 import { matchPlayPoints, twoTeamAggregateScore } from "@/lib/scoring";
 import { calculateCourseHandicap, applyHandicapPercent } from "@/lib/handicap";
 import type { UserProfile, Score } from "@/types";
@@ -336,21 +338,12 @@ export function RoundDetailPage() {
     <div className="flex flex-col gap-4">
       {/* Back to event */}
       {round.eventId && (
-        <Link
-          to={`/events/${round.eventId}`}
-          className="flex items-center justify-center gap-1.5 bg-brand hover:bg-brand-hover text-white h-9 rounded-xl font-semibold transition-colors"
-        >
+        <Button rounded onClick={() => navigate(`/events/${round.eventId}`)} style={{ marginBottom: 0 }}>
           Back to Event
-        </Link>
+        </Button>
       )}
       {/* Header */}
-      <RoundCard
-        round={round}
-        currentUserId={currentUser?.uid ?? ""}
-        showStatus
-        hostName={memberProfiles[round.createdBy]?.displayName}
-        noLink
-      />
+      <EventRoundCard round={round} noLink showTeeDetails />
 
       {error && <Alert message={error} />}
 
@@ -426,22 +419,17 @@ export function RoundDetailPage() {
             </div>
           )}
           <div className="flex gap-3">
-            <Button
-              onClick={() =>
-                navigate(`/rounds/${round.roundId}/summary?from=round`)
-              }
-              className="flex-1"
-            >
-              Scores
-            </Button>
+            <div className="flex-1">
+              <Button rounded onClick={() => navigate(`/rounds/${round.roundId}/summary?from=round`)} style={{ marginBottom: 0 }}>
+                Scores
+              </Button>
+            </div>
             {round.scoringFormat !== "scramble" && (
-              <button
-                type="button"
-                onClick={() => navigate(`/rounds/${round.roundId}/side-bets`)}
-                className="flex-1 h-9 px-4 text-sm rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold transition-colors"
-              >
-                Side Bets
-              </button>
+              <div className="flex-1">
+                <Button outline rounded onClick={() => navigate(`/rounds/${round.roundId}/side-bets`)} style={{ marginBottom: 0 }}>
+                  Side Bets
+                </Button>
+              </div>
             )}
           </div>
         </div>
@@ -451,12 +439,8 @@ export function RoundDetailPage() {
       {round.status === "pending" &&
         (isCreator || isAdmin) &&
         groups.length > 0 && (
-          <Button
-            loading={activating}
-            onClick={handleActivate}
-            className="w-full"
-          >
-            Activate Round
+          <Button rounded disabled={activating} onClick={handleActivate} style={{ marginBottom: 0 }}>
+            {activating ? "Activating…" : "Activate Round"}
           </Button>
         )}
 
@@ -524,24 +508,17 @@ export function RoundDetailPage() {
         userGroup &&
         (userGroup.status === "active" || userGroup.status === "pending") && (
           <div className="flex gap-3">
-            <Button
-              onClick={() =>
-                navigate(
-                  `/rounds/${round.roundId}/groups/${userGroup.groupId}/scorecard`,
-                )
-              }
-              className="flex-1"
-            >
-              Go to Scorecard
-            </Button>
+            <div className="flex-1">
+              <Button rounded onClick={() => navigate(`/rounds/${round.roundId}/groups/${userGroup.groupId}/scorecard`)} style={{ marginBottom: 0 }}>
+                Go to Scorecard
+              </Button>
+            </div>
             {round.scoringFormat !== "scramble" && (
-              <button
-                type="button"
-                onClick={() => navigate(`/rounds/${round.roundId}/side-bets`)}
-                className="flex-1 h-9 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition-colors"
-              >
-                Side Bets
-              </button>
+              <div className="flex-1">
+                <Button outline rounded onClick={() => navigate(`/rounds/${round.roundId}/side-bets`)} style={{ marginBottom: 0 }}>
+                  Side Bets
+                </Button>
+              </div>
             )}
           </div>
         )}
@@ -553,30 +530,22 @@ export function RoundDetailPage() {
             Groups ({groups.length})
           </h2>
           {!isParticipant && round.status === "pending" && !isFull && (
-            <Button
-              size="sm"
-              loading={joining}
-              onClick={() => {
-                const hasSpace = groups.some((g) => g.golferIds.length + (g.guestNames?.length ?? 0) < 4);
-                hasSpace ? setJoinPickerOpen(true) : handleJoin();
-              }}
-            >
-              + Join Round
+            <Button small rounded disabled={joining} onClick={() => {
+              const hasSpace = groups.some((g) => g.golferIds.length + (g.guestNames?.length ?? 0) < 4);
+              hasSpace ? setJoinPickerOpen(true) : handleJoin();
+            }} style={{ marginBottom: 0 }}>
+              {joining ? "…" : "+ Join Round"}
             </Button>
           )}
           {!isParticipant && round.status === "pending" && isFull && (
             <span className="text-xs text-muted">Round full (4/4)</span>
           )}
           {isParticipant && !userGroup && round.status === "pending" && (
-            <Button
-              size="sm"
-              loading={joining}
-              onClick={() => {
-                const hasSpace = groups.some((g) => g.golferIds.length + (g.guestNames?.length ?? 0) < 4);
-                hasSpace ? setJoinPickerOpen(true) : handleJoin();
-              }}
-            >
-              + New Group
+            <Button small rounded disabled={joining} onClick={() => {
+              const hasSpace = groups.some((g) => g.golferIds.length + (g.guestNames?.length ?? 0) < 4);
+              hasSpace ? setJoinPickerOpen(true) : handleJoin();
+            }} style={{ marginBottom: 0 }}>
+              {joining ? "…" : "+ New Group"}
             </Button>
           )}
         </div>
@@ -617,29 +586,19 @@ export function RoundDetailPage() {
       {/* Creator/admin actions */}
       {canManage && (
         <>
-          <Button
-            variant="secondary"
-            onClick={() => navigate(`/rounds/${round.roundId}/edit`)}
-          >
+          <Button outline rounded onClick={() => navigate(`/rounds/${round.roundId}/edit`)} style={{ marginBottom: 0 }}>
             Edit Round
           </Button>
-          <Button
-            variant="secondary"
-            onClick={() =>
-              navigate(
-                `/invite-golfers?targetType=round&targetId=${round.roundId}&roundName=${encodeURIComponent(round.name)}`,
-              )
-            }
-          >
+          <Button outline rounded onClick={() => navigate(`/invite-golfers?targetType=round&targetId=${round.roundId}&roundName=${encodeURIComponent(round.name)}`)} style={{ marginBottom: 0 }}>
             Invite Golfers
           </Button>
           {groups.length > 1 && !round.match && (
-            <Button variant="secondary" onClick={() => setManagingGroups(true)}>
+            <Button outline rounded onClick={() => setManagingGroups(true)} style={{ marginBottom: 0 }}>
               Manage Groups
             </Button>
           )}
           {round.eventId && groups.length > 0 && (
-            <Button variant="secondary" onClick={() => setPlanningGroups(true)}>
+            <Button outline rounded onClick={() => setPlanningGroups(true)} style={{ marginBottom: 0 }}>
               Plan Groups
             </Button>
           )}
@@ -657,68 +616,50 @@ export function RoundDetailPage() {
               Players who haven't signed will be skipped. This cannot be undone.
             </p>
             <div className="flex gap-2 mt-1">
-              <Button
-                size="sm"
-                loading={forcingComplete}
-                onClick={handleForceComplete}
-                className="flex-1 bg-green-600 hover:bg-green-700"
-              >
-                Yes, complete round
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => setConfirmForceComplete(false)}
-                className="flex-1"
-              >
-                Cancel
-              </Button>
+              <div className="flex-1">
+                <Button rounded disabled={forcingComplete} onClick={handleForceComplete} style={{ marginBottom: 0 }}>
+                  {forcingComplete ? "…" : "Yes, complete round"}
+                </Button>
+              </div>
+              <div className="flex-1">
+                <Button outline rounded onClick={() => setConfirmForceComplete(false)} style={{ marginBottom: 0 }}>
+                  Cancel
+                </Button>
+              </div>
             </div>
           </div>
         ) : (
-          <Button
-            variant="secondary"
-            onClick={() => setConfirmForceComplete(true)}
-            className="w-full"
-          >
+          <Button outline rounded onClick={() => setConfirmForceComplete(true)} style={{ marginBottom: 0 }}>
             Mark Round Complete
           </Button>
         ))}
 
-      {(canManage || isAdmin) &&
-        (confirmDelete ? (
-          <div className="flex flex-col gap-2 rounded-xl border border-red-200 bg-red-50 p-4">
-            <p className="text-sm text-danger text-center">
-              Delete this round? This cannot be undone.
-            </p>
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                loading={deleting}
-                onClick={handleDelete}
-                className="flex-1 bg-red-600 hover:bg-red-700"
-              >
-                Yes, delete
-              </Button>
-              <Button
-                size="sm"
-                variant="primary"
-                onClick={() => setConfirmDelete(false)}
-                className="flex-1"
-              >
-                Cancel
-              </Button>
-            </div>
-          </div>
-        ) : (
+      {(canManage || isAdmin) && (
+        <>
           <Button
-            variant="danger"
+            rounded
             onClick={() => setConfirmDelete(true)}
-            className="w-full"
+            style={{ marginBottom: 0 }}
+            colors={{ fillBgIos: 'bg-[#F63431]', fillActiveBgIos: 'active:bg-[#c0211e]', fillTextIos: 'text-white' }}
           >
             Delete Round
           </Button>
-        ))}
+          <Dialog
+            opened={confirmDelete}
+            onBackdropClick={() => setConfirmDelete(false)}
+            title="Delete Round"
+            content="Delete this round? This cannot be undone."
+            buttons={
+              <>
+                <DialogButton onClick={() => setConfirmDelete(false)}>Cancel</DialogButton>
+                <DialogButton onClick={handleDelete} strong colors={{ textIos: colorMainRed }}>
+                  {deleting ? "…" : "Delete"}
+                </DialogButton>
+              </>
+            }
+          />
+        </>
+      )}
 
       {managingGroups && (
         <ManageGroupsModal

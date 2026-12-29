@@ -1,15 +1,15 @@
 import { Outlet } from 'react-router-dom'
-import { Page } from 'konsta/react';
 import { TopNav } from './TopNav';
 
 export function AppShell() {
-
   return (
-    <Page>
-      <TopNav/>
-      <main className="flex-1 pt-4 px-4 pb-8 max-w-lg mx-auto w-full">
-        <Outlet />
+    <div className="flex flex-col h-dvh">
+      <TopNav />
+      <main className="flex-1 overflow-y-auto pt-4 px-4 pb-8">
+        <div className="max-w-lg mx-auto w-full">
+          <Outlet />
+        </div>
       </main>
-    </Page>
+    </div>
   )
 }

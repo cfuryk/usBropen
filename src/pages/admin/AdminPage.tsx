@@ -1,4 +1,4 @@
-import { Card } from 'konsta/react';
+import { USBropenCard } from '@/components/ui/Card';
 import { useNavigate } from 'react-router-dom'
 
 const workspaces = [
@@ -16,13 +16,11 @@ export function AdminPage() {
   return (
     <>
       {workspaces.map((w) => (
-        <Card
-          outline
-          header={<p className="font-bold">{w.label}</p>}
+        <USBropenCard
+          header={w.label}
+          body={w.description}
           onClick={() => navigate(w.path)}
-        >
-          {w.description}
-        </Card>
+        />
       ))}
     </>
   )

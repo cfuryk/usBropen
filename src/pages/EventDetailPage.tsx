@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
-import type { ReactNode } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
+import { createPortal } from "react-dom";
 import { useEvent } from "@/hooks/useEvent";
-import { RoundCard } from "@/components/round/RoundCard";
-import { Spinner, Alert, Card, TabBar } from "@/components/ui";
+import { EventRoundCard } from "@/components/round/RoundCard";
+import { Spinner, Alert, Chip } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { roundService } from "@/services/roundService";
 import { userService } from "@/services/userService";
@@ -17,6 +17,18 @@ import {
   getInitials,
 } from "@/data/bropenParticipants";
 import { BROPEN_HISTORY } from "@/data/bropenHistory";
+import { Card, Button, Dialog, DialogButton, List, ListItem } from "konsta/react";
+import { USBropenCard } from "@/components/ui/Card";
+import { TabBar } from "@/components/ui/TabBar";
+import { colorMainBlue, colorMainWhite } from "@/components/layout/css";
+
+type PairingResult = {
+  overPaired: { nameA: string; nameB: string; count: number }[];
+  neverPaired: { nameA: string; nameB: string }[];
+  mean: number;
+  threshold: number;
+  totalRounds: number;
+};
 
 type TabKey = "rounds" | "participants" | "info" | "history";
 
@@ -33,13 +45,14 @@ export function EventDetailPage() {
   const { eventId } = useParams<{ eventId: string }>();
   const { event, loading } = useEvent(eventId!);
   const { currentUser, userProfile } = useAuth();
+  const navigate = useNavigate();
   const [rounds, setRounds] = useState<Round[]>([]);
   const [roundsLoading, setRoundsLoading] = useState(false);
   const [memberProfiles, setMemberProfiles] = useState<UserProfile[]>([]);
   const [activeTab, setActiveTab] = useState<TabKey>(getInitialTab);
   const [profilesRefresh, setProfilesRefresh] = useState(0);
   const [lightboxImg, setLightboxImg] = useState<string | null>(null);
-  const [pairingAnalysis, setPairingAnalysis] = useState<{ nameA: string; nameB: string; count: number }[] | null>(null);
+  const [pairingAnalysis, setPairingAnalysis] = useState<PairingResult | null>(null);
   const [pairingLoading, setPairingLoading] = useState(false);
 
   function handleTabChange(tab: string) {
@@ -80,47 +93,76 @@ export function EventDetailPage() {
   }, [event?.memberIds.join(","), profilesRefresh]);
 
   async function handlePairingAnalysis() {
-    if (!event) return
-    setPairingLoading(true)
+    if (!event) return;
+    setPairingLoading(true);
     try {
-      // Load all groups across all rounds
       const allGroupsNested = await Promise.all(
         event.roundIds.map((rid) => groupService.getGroupsForRound(rid))
-      )
-      const allGroups = allGroupsNested.flat()
+      );
 
-      // Build uid→name map from member profiles
-      const nameMap: Record<string, string> = {}
-      for (const p of memberProfiles) nameMap[p.uid] = p.displayName
+      // Build name map from loaded member profiles
+      const nameMap: Record<string, string> = {};
+      for (const p of memberProfiles) nameMap[p.uid] = p.displayName;
 
-      // Count how many times each pair plays together
-      const pairCounts: Record<string, number> = {}
-      for (const group of allGroups) {
-        const ids = group.golferIds
-        for (let i = 0; i < ids.length; i++) {
-          for (let j = i + 1; j < ids.length; j++) {
-            const key = [ids[i], ids[j]].sort().join('|')
-            pairCounts[key] = (pairCounts[key] ?? 0) + 1
+      // Count pairings — guard against oversized groups (scramble merges two foursomes)
+      const pairCounts: Record<string, number> = {};
+      for (const groups of allGroupsNested) {
+        for (const group of groups) {
+          // For large groups (>5), use team sub-units; otherwise use golferIds as-is
+          const units: string[][] =
+            group.golferIds.length > 5 && group.teams
+              ? [group.teams.teamA, group.teams.teamB]
+              : [group.golferIds];
+
+          for (const unit of units) {
+            for (let i = 0; i < unit.length; i++) {
+              for (let j = i + 1; j < unit.length; j++) {
+                const key = [unit[i], unit[j]].sort().join("|");
+                pairCounts[key] = (pairCounts[key] ?? 0) + 1;
+              }
+            }
           }
         }
       }
 
-      // Only keep pairs that play together more than once
-      const repeated = Object.entries(pairCounts)
-        .filter(([, count]) => count > 1)
-        .map(([key, count]) => {
-          const [uidA, uidB] = key.split('|')
-          return {
-            nameA: nameMap[uidA] ?? uidA,
-            nameB: nameMap[uidB] ?? uidB,
-            count,
-          }
-        })
-        .sort((a, b) => b.count - a.count || a.nameA.localeCompare(b.nameA))
+      // Build all possible pairs from registered members
+      const uids = memberProfiles.map((p) => p.uid);
+      const allPairs: { key: string; nameA: string; nameB: string; count: number }[] = [];
+      for (let i = 0; i < uids.length; i++) {
+        for (let j = i + 1; j < uids.length; j++) {
+          const key = [uids[i], uids[j]].sort().join("|");
+          allPairs.push({
+            key,
+            nameA: nameMap[uids[i]] ?? uids[i],
+            nameB: nameMap[uids[j]] ?? uids[j],
+            count: pairCounts[key] ?? 0,
+          });
+        }
+      }
 
-      setPairingAnalysis(repeated)
+      if (allPairs.length === 0) {
+        setPairingAnalysis({ overPaired: [], neverPaired: [], mean: 0, threshold: 0, totalRounds: event.roundIds.length });
+        return;
+      }
+
+      // Compute mean and standard deviation
+      const counts = allPairs.map((p) => p.count);
+      const mean = counts.reduce((a, b) => a + b, 0) / counts.length;
+      const variance = counts.reduce((a, b) => a + (b - mean) ** 2, 0) / counts.length;
+      const stdDev = Math.sqrt(variance);
+      const threshold = mean + stdDev;
+
+      const overPaired = allPairs
+        .filter((p) => p.count > threshold)
+        .sort((a, b) => b.count - a.count);
+
+      const neverPaired = allPairs
+        .filter((p) => p.count === 0)
+        .sort((a, b) => a.nameA.localeCompare(b.nameA));
+
+      setPairingAnalysis({ overPaired, neverPaired, mean, threshold, totalRounds: event.roundIds.length });
     } finally {
-      setPairingLoading(false)
+      setPairingLoading(false);
     }
   }
 
@@ -143,10 +185,8 @@ export function EventDetailPage() {
   if (event.isPrivate && !isMember && !isCreator) {
     return (
       <div className="flex flex-col items-center justify-center pt-16 gap-3">
-        <p className="text-brand font-semibold">This event is private.</p>
-        <p className="text-sm text-muted">
-          You need an invitation to view this event.
-        </p>
+        <p className="font-semibold">This event is private.</p>
+        <p className="text-sm opacity-50">You need an invitation to view this event.</p>
       </div>
     );
   }
@@ -154,172 +194,100 @@ export function EventDetailPage() {
   const tabs = [
     { key: "info", label: "Info" },
     { key: "rounds", label: "Rounds" },
-    { key: "participants", label: "Participants" },
+    { key: "participants", label: "Players" },
     { key: "history", label: "History" },
   ];
 
   return (
     <>
-      <div className="flex flex-col gap-0 -mt-4">
-        <TabBar tabs={tabs} active={activeTab} onChange={handleTabChange} />
+      <div className="flex flex-col">
+        {/* Tab switcher — negative margin cancels AppShell's pt-4 so tabs sit flush */}
+        <div className="-mt-4">
+          <TabBar tabs={tabs} active={activeTab} onChange={handleTabChange} />
+        </div>
 
-        <div className="flex flex-col gap-4 pt-4">
-          {/* Rounds tab */}
+        <div className="flex flex-col pt-4">
+          {/* **************** Rounds tab **************** */}
           {activeTab === "rounds" && (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col">
               {roundsLoading ? (
-                event.roundIds.map((rid) => (
-                  <div
-                    key={rid}
-                    className="h-16 bg-card-bg rounded-xl animate-pulse"
-                  />
-                ))
+                <div className="flex items-center justify-center pt-10">
+                  <Spinner size="lg" />
+                </div>
               ) : rounds.length === 0 ? (
-                <Card className="p-4 text-center text-muted text-sm">
-                  No rounds yet.
-                </Card>
+                <USBropenCard body={<p className="text-center text-sm py-2 opacity-50">No rounds yet.</p>} />
               ) : (
                 rounds.map((round) => {
-                  const address = TEE_TIMES.find(
-                    (course) => course.course === round.courseName,
-                  )?.address;
-                  const map = address && (
-                    <MapLink address={address} label="Map" />
-                  );
+                  const address = TEE_TIMES.find((c) => c.course === round.courseName)?.address;
+                  const map = address && <MapLink address={address} label="Map" />;
                   return (
-                    <RoundCard
-                      key={round.roundId}
-                      round={round}
-                      currentUserId={uid}
-                      addressMap={map}
-                    />
+                    <EventRoundCard key={round.roundId} round={round} addressMap={map} />
                   );
                 })
               )}
-              {isCreator && (
-                <Link
-                  to={`/rounds/new/full?eventId=${event.eventId}`}
-                  className="flex items-center justify-center w-full bg-brand hover:bg-brand-hover text-white h-9 rounded-xl font-semibold transition-colors text-sm"
-                >
-                  + Add Round
-                </Link>
-              )}
-              {isAdmin && rounds.length > 0 && (
-                <button
-                  onClick={handlePairingAnalysis}
-                  disabled={pairingLoading}
-                  className="flex items-center justify-center w-full h-9 rounded-xl border border-card-border text-sm font-semibold text-muted hover:text-brand hover:border-brand/40 transition-colors disabled:opacity-50"
-                >
-                  {pairingLoading ? 'Analysing…' : 'Repeated Pairings Analysis'}
-                </button>
-              )}
+              <div className="flex flex-col gap-3 pt-5">
+                  {isCreator && (
+                    <Button rounded onClick={() => navigate(`/rounds/new/full?eventId=${event.eventId}`)}>
+                      + Add Round
+                    </Button>
+                  )}
+                  {isAdmin && rounds.length > 0 && (
+                    <Button outline rounded onClick={handlePairingAnalysis} disabled={pairingLoading}>
+                      {pairingLoading ? "Analysing…" : "Repeated Pairings Analysis"}
+                    </Button>
+                  )}
+              </div>
             </div>
           )}
 
-          {/* Participants tab */}
+          {/* **************** Participants tab **************** */}
           {activeTab === "participants" && (
-            <div className="flex flex-col gap-3 pb-4">
+            <div className="flex flex-col pb-4">
               {ROOM_ASSIGNMENTS.map(([nameA, nameB], i) => {
-                const pA = BROPEN_PARTICIPANTS.find(
-                  (p) => p.name === nameA,
-                )!;
-                const pB = BROPEN_PARTICIPANTS.find(
-                  (p) => p.name === nameB,
-                )!;
-                const linkedUidA =
-                  event.linkedParticipants?.[pA.email.replace(/\./g, "_")];
-                const linkedUidB =
-                  event.linkedParticipants?.[pB.email.replace(/\./g, "_")];
+                const pA = BROPEN_PARTICIPANTS.find((p) => p.name === nameA)!;
+                const pB = BROPEN_PARTICIPANTS.find((p) => p.name === nameB)!;
+                const linkedUidA = event.linkedParticipants?.[pA.email.replace(/\./g, "_")];
+                const linkedUidB = event.linkedParticipants?.[pB.email.replace(/\./g, "_")];
                 const profileA = memberProfiles.find(
-                  (mp) =>
-                    mp.uid === linkedUidA ||
-                    mp.email.toLowerCase() === pA.email.toLowerCase(),
+                  (mp) => mp.uid === linkedUidA || mp.email.toLowerCase() === pA.email.toLowerCase(),
                 );
                 const profileB = memberProfiles.find(
-                  (mp) =>
-                    mp.uid === linkedUidB ||
-                    mp.email.toLowerCase() === pB.email.toLowerCase(),
+                  (mp) => mp.uid === linkedUidB || mp.email.toLowerCase() === pB.email.toLowerCase(),
                 );
                 return (
-                  <div
-                    key={i}
-                    className="bg-card-bg border border-card-border rounded-xl overflow-hidden"
-                  >
-                    <div className="bg-brand px-4 py-2.5 flex items-center gap-2">
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="w-3.5 h-3.5 text-white/70"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8" />
-                        <path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4" />
-                        <path d="M12 10v10" />
-                        <path d="M2 20h20" />
-                      </svg>
-                      <span className="text-xs font-bold uppercase tracking-widest text-white/80">
-                        Room {i + 1}
-                      </span>
+                  <Card key={i} outline contentWrapPadding="" style={{ marginBottom: 0 }}>
+                    <div className="px-4 pt-2.5 pb-2 border-b ios:border-white/10">
+                      <span className="text-xs font-semibold opacity-40 uppercase tracking-wider">Room {i + 1}</span>
                     </div>
-                    <div className="divide-y divide-card-border">
+                    <div className="divide-y ios:divide-white/10">
                       <BropenParticipantRow
-                        name={pA.name}
-                        email={pA.email}
-                        phone={pA.phone}
+                        name={pA.name} email={pA.email} phone={pA.phone}
                         registered={!!profileA}
-                        handicap={
-                          profileA
-                            ? (event.handicaps[profileA.uid] ?? null)
-                            : null
-                        }
-                        pendingHandicap={
-                          !profileA
-                            ? (event.pendingHandicaps?.[
-                                pA.email.replace(/\./g, "_")
-                              ] ?? null)
-                            : null
-                        }
+                        handicap={profileA ? (event.handicaps[profileA.uid] ?? null) : null}
+                        pendingHandicap={!profileA ? (event.pendingHandicaps?.[pA.email.replace(/\./g, "_")] ?? null) : null}
                         teeSheetHandicap={profileA?.teeSheetHandicap ?? null}
-                        canEdit={canEdit}
-                        eventId={event.eventId}
+                        canEdit={canEdit} eventId={event.eventId}
                         profileUid={profileA?.uid ?? null}
                         onLinked={() => setProfilesRefresh((n) => n + 1)}
                       />
                       <BropenParticipantRow
-                        name={pB.name}
-                        email={pB.email}
-                        phone={pB.phone}
+                        name={pB.name} email={pB.email} phone={pB.phone}
                         registered={!!profileB}
-                        handicap={
-                          profileB
-                            ? (event.handicaps[profileB.uid] ?? null)
-                            : null
-                        }
-                        pendingHandicap={
-                          !profileB
-                            ? (event.pendingHandicaps?.[
-                                pB.email.replace(/\./g, "_")
-                              ] ?? null)
-                            : null
-                        }
+                        handicap={profileB ? (event.handicaps[profileB.uid] ?? null) : null}
+                        pendingHandicap={!profileB ? (event.pendingHandicaps?.[pB.email.replace(/\./g, "_")] ?? null) : null}
                         teeSheetHandicap={profileB?.teeSheetHandicap ?? null}
-                        canEdit={canEdit}
-                        eventId={event.eventId}
+                        canEdit={canEdit} eventId={event.eventId}
                         profileUid={profileB?.uid ?? null}
                         onLinked={() => setProfilesRefresh((n) => n + 1)}
                       />
                     </div>
-                  </div>
+                  </Card>
                 );
               })}
             </div>
           )}
 
-          {/* Info tab */}
+          {/* **************** Info tab **************** */}
           {activeTab === "info" && (
             <EventInfoPanel
               eventId={event.eventId}
@@ -329,111 +297,115 @@ export function EventDetailPage() {
             />
           )}
 
-          {/* History tab */}
+          {/* **************** History tab **************** */}
           {activeTab === "history" && (
-            <div className="flex flex-col gap-4 pb-4">
+            <div className="flex flex-col pb-4">
               {[...BROPEN_HISTORY].reverse().map((yr) => (
-                <div
-                  key={yr.year}
-                  className="bg-card-bg border border-card-border rounded-xl overflow-hidden"
-                >
-                  <div className="bg-brand px-4 py-2.5 flex items-center justify-between gap-3">
-                    <span className="text-sm font-bold text-white">
-                      {yr.year} US Bropen
-                    </span>
-                  </div>
-                  <div className="divide-y divide-card-border">
+                <Card key={yr.year} header={`${yr.year} US Bropen`} headerDivider contentWrapPadding="">
+                  <div className="divide-y ios:divide-white/10">
                     <div className="px-4 py-3 flex items-start justify-between gap-4">
                       <div className="flex flex-col gap-1 flex-1">
-                        <p className="text-xs font-bold uppercase tracking-widest text-muted mb-1">
-                          Location
-                        </p>
-                        <p className="text-sm text-brand">{yr.location}</p>
+                        <p className="text-xs font-bold uppercase tracking-widest opacity-40 mb-1">Location</p>
+                        <p className="text-sm">{yr.location}</p>
                       </div>
                       {yr.logo && (
                         <img
-                          src={yr.logo}
-                          alt={`${yr.year}`}
+                          src={yr.logo} alt={`${yr.year}`}
                           className="h-20 w-auto shrink-0 cursor-pointer active:opacity-80"
                           onClick={() => setLightboxImg(yr.logo!)}
                         />
                       )}
                     </div>
                     <div className="px-4 py-3">
-                      <p className="text-xs font-bold uppercase tracking-widest text-muted mb-2">
-                        Scramble Winners
-                      </p>
+                      <p className="text-xs font-bold uppercase tracking-widest opacity-40 mb-2">Scramble Winners</p>
                       <div className="flex flex-col gap-1">
                         {yr.scrambleWinners.map((name) => (
                           <div key={name} className="flex items-center gap-2">
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              className="w-3.5 h-3.5 text-amber-500 shrink-0"
-                              viewBox="0 0 24 24"
-                              fill="currentColor"
-                            >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5 text-amber-500 shrink-0" viewBox="0 0 24 24" fill="currentColor">
                               <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
                             </svg>
-                            <span className="text-sm text-brand">{name}</span>
+                            <span className="text-sm">{name}</span>
                           </div>
                         ))}
                       </div>
                     </div>
                     <div className="px-4 py-3">
-                      <p className="text-xs font-bold uppercase tracking-widest text-muted mb-1">
-                        Best in Show
-                      </p>
+                      <p className="text-xs font-bold uppercase tracking-widest opacity-40 mb-1">Best in Show</p>
                       <div className="flex items-center gap-2">
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="w-3.5 h-3.5 text-brand shrink-0"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={2}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
+                        <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5 shrink-0 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
                           <circle cx="12" cy="8" r="6" />
                           <path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11" />
                         </svg>
-                        <span className="text-sm font-semibold text-brand">
-                          {yr.bestInShow}
-                        </span>
+                        <span className="text-sm font-semibold">{yr.bestInShow}</span>
                       </div>
                     </div>
                   </div>
-                </div>
+                </Card>
               ))}
             </div>
           )}
         </div>
       </div>
 
-      {pairingAnalysis !== null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
-          <div className="w-full max-w-lg bg-white border border-card-border rounded-2xl flex flex-col max-h-[75vh] overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-card-border shrink-0">
-              <h2 className="font-bold text-brand text-lg">Repeated Pairings</h2>
-              <button onClick={() => setPairingAnalysis(null)} className="text-muted hover:text-brand text-2xl leading-none">×</button>
-            </div>
-            <div className="overflow-y-auto">
-              {pairingAnalysis.length === 0 ? (
-                <p className="px-4 py-6 text-sm text-muted text-center">No repeated pairings found.</p>
-              ) : (
-                <div className="divide-y divide-card-border">
-                  {pairingAnalysis.map(({ nameA, nameB, count }) => (
-                    <div key={`${nameA}|${nameB}`} className="px-4 py-3 flex items-center justify-between">
-                      <span className="text-sm text-brand">{nameA} &amp; {nameB}</span>
-                      <span className="text-sm font-bold text-brand">{count}×</span>
-                    </div>
-                  ))}
-                </div>
+      {/* **************** Pairing analysis dialog **************** */}
+      {createPortal(
+        <Dialog
+          opened={pairingAnalysis !== null}
+          onBackdropClick={() => setPairingAnalysis(null)}
+          title="Pairing Analysis"
+          content={
+            <div className="overflow-y-auto max-h-80 -mx-4 text-left">
+              {pairingAnalysis && (
+                <>
+                  <p className="px-4 pb-2 text-xs opacity-50">
+                    Avg: {pairingAnalysis.mean.toFixed(1)}× per pair · {pairingAnalysis.totalRounds} rounds
+                  </p>
+                  {pairingAnalysis.overPaired.length === 0 && pairingAnalysis.neverPaired.length === 0 ? (
+                    <p className="px-4 py-4 text-sm text-center opacity-50">All pairings within normal range.</p>
+                  ) : (
+                    <>
+                      {pairingAnalysis.overPaired.length > 0 && (
+                        <>
+                          <p className="px-4 pt-2 pb-1 text-xs font-bold uppercase tracking-widest opacity-40">Over-paired</p>
+                          <List>
+                            {pairingAnalysis.overPaired.map(({ nameA, nameB, count }) => (
+                              <ListItem
+                                key={`over|${nameA}|${nameB}`}
+                                title={`${nameA} & ${nameB}`}
+                                after={<span className="text-xs font-semibold text-amber-500">{count}×</span>}
+                                titleFontSizeIos="text-xs"
+                                titleFontSizeMaterial="text-xs"
+                              />
+                            ))}
+                          </List>
+                        </>
+                      )}
+                      {pairingAnalysis.neverPaired.length > 0 && (
+                        <>
+                          <p className="px-4 pt-3 pb-1 text-xs font-bold uppercase tracking-widest opacity-40">Never played together</p>
+                          <List>
+                            {pairingAnalysis.neverPaired.map(({ nameA, nameB }) => (
+                              <ListItem
+                                key={`never|${nameA}|${nameB}`}
+                                title={`${nameA} & ${nameB}`}
+                                titleFontSizeIos="text-xs"
+                                titleFontSizeMaterial="text-xs"
+                              />
+                            ))}
+                          </List>
+                        </>
+                      )}
+                    </>
+                  )}
+                </>
               )}
             </div>
-            <div className="h-5 shrink-0" />
-          </div>
-        </div>
+          }
+          buttons={
+            <DialogButton onClick={() => setPairingAnalysis(null)}>Close</DialogButton>
+          }
+        />,
+        document.getElementById("root")!
       )}
 
       {lightboxImg && (
@@ -442,8 +414,7 @@ export function EventDetailPage() {
           onClick={() => setLightboxImg(null)}
         >
           <img
-            src={lightboxImg}
-            alt="Logo"
+            src={lightboxImg} alt="Logo"
             className="max-w-full max-h-full rounded-xl shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           />
@@ -464,16 +435,7 @@ function MapLink({ address, label }: { address: string; label: string }) {
       onClick={(e) => e.stopPropagation()}
       className="inline-flex items-center gap-1 text-xs font-medium text-brand bg-brand/10 hover:bg-brand/20 px-2 py-0.5 rounded-full transition-colors"
     >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        className="w-3 h-3"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
+      <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
         <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
         <circle cx="12" cy="10" r="3" />
       </svg>
@@ -482,38 +444,12 @@ function MapLink({ address, label }: { address: string; label: string }) {
   );
 }
 
-function SectionCard({
-  children,
-  className = "",
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div
-      className={`bg-card-bg border border-card-border rounded-xl overflow-hidden ${className}`}
-    >
-      {children}
-    </div>
-  );
-}
-
-function SectionHeader({ children }: { children: ReactNode }) {
-  return (
-    <div className="bg-brand px-4 py-2.5">
-      <h3 className="text-xs font-bold uppercase tracking-widest text-white/80">
-        {children}
-      </h3>
-    </div>
-  );
-}
-
 function BulletList({ items }: { items: string[] }) {
   return (
     <ul className="flex flex-col gap-1.5">
       {items.map((item) => (
-        <li key={item} className="flex items-start gap-2 text-sm text-brand">
-          <span className="text-brand/40 mt-0.5 shrink-0">•</span>
+        <li key={item} className="flex items-start gap-2 text-sm">
+          <span className="opacity-30 mt-0.5 shrink-0">•</span>
           <span>{item}</span>
         </li>
       ))}
@@ -522,24 +458,9 @@ function BulletList({ items }: { items: string[] }) {
 }
 
 const TEE_TIMES = [
-  {
-    day: "Friday, August 21st",
-    course: "Avalon Field Club At New Castle",
-    times: "1:00 – 1:50 PM",
-    address: "511 Country Clb Dr, New Castle, PA 16105",
-  },
-  {
-    day: "Saturday, August 22nd",
-    course: "Avalon Lakes Golf Club",
-    times: "10:40 – 11:30 AM",
-    address: "1 American Way, Warren, OH 44484",
-  },
-  {
-    day: "Sunday, August 23rd",
-    course: "Squaw Creek Country Club",
-    times: "9:10 – 10:00 AM",
-    address: "761 Youngstown Kingsville Rd SE #8615, Vienna, OH 44473",
-  },
+  { day: "Friday, August 21st", course: "Avalon Field Club At New Castle", times: "1:00 – 1:50 PM", address: "511 Country Clb Dr, New Castle, PA 16105" },
+  { day: "Saturday, August 22nd", course: "Avalon Lakes Golf Club", times: "10:40 – 11:30 AM", address: "1 American Way, Warren, OH 44484" },
+  { day: "Sunday, August 23rd", course: "Squaw Creek Country Club", times: "9:10 – 10:00 AM", address: "761 Youngstown Kingsville Rd SE #8615, Vienna, OH 44473" },
 ];
 
 function EventInfoPanel({
@@ -552,136 +473,54 @@ function EventInfoPanel({
   myVote: string | null;
   locked: boolean;
 }) {
+  const navigate = useNavigate();
   return (
-    <div className="flex flex-col gap-4 pb-4">
-      {/* Hero */}
-      <div className="bg-brand rounded-xl px-5 pt-5 pb-6 flex flex-col gap-2 text-white">
-        <h1 className="text-2xl font-extrabold tracking-tight leading-tight">
-          US BROPEN 2027
-        </h1>
-        <p className="text-sm text-white/80 leading-relaxed mt-1">
-          Welcome to the Cradle of American Golf, boys. The pines are tall, the greens are fast, and our resolve will be tested. Pack extra balls and buckle the fuck up...it's officially Pinehurst time.
-        </p>
-        <div className="flex items-center gap-2 mt-2 flex-wrap">
-          <span className="text-xs font-semibold text-white/70 bg-white/10 px-2.5 py-1 rounded-full">
-            April 8-11, 2027
-          </span>
-          <span className="text-xs font-semibold text-white/70 bg-white/10 px-2.5 py-1 rounded-full">
-            6 Rounds
-          </span>
-        </div>
-      </div>
-
-      {/* Best in Show button */}
-      <Link
-        to={`/events/${eventId}/best-in-show`}
-        className={`flex items-center justify-center w-full h-11 rounded-xl font-bold text-sm transition-colors ${
-          locked
-            ? "bg-yellow-500 hover:bg-yellow-600 text-brand"
-            : "bg-red-600 hover:bg-red-700 text-white"
-        }`}
-      >
-        {locked
-          ? "Best in Show Results"
-          : myVote
-            ? "Update Best in Show Vote"
-            : "Vote for Best in Show"}
-      </Link>
-
-      {/* Stay & Play Package */}
-      <SectionCard>
-        <SectionHeader>Stay &amp; Play Package</SectionHeader>
-        <div className="px-4 py-3 flex flex-col gap-3">
-          <div className="flex items-start justify-between gap-3">
+<USBropenCard
+body={
+          <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-brand">
-                Pinehurst Resort
-              </p>
-              <p className="text-xs text-muted">
-                The Carolina Hotel 80 Carolina Vista, Pinehurst, NC 28374
-              </p>
-              <div className="mt-1">
-                <MapLink
-                  address="80 Carolina Vista, Pinehurst, NC 28374"
-                  label="Get Directions"
-                />
-              </div>
+              <p className="text-[17px] font-bold">Pinehurst Resort</p>
+              <p className="opacity-50">The Carolina Hotel<br/>80 Carolina Vista<br/>Pinehurst, NC 28374</p>
             </div>
-            <img
-              src="/images/events/Pinehurst.png"
-              alt="Pinehurst"
-              className="h-14 w-auto shrink-0"
-            />
+            <img src="/images/events/Pinehurst.svg" alt="Pinehurst" className="h-14 w-auto shrink-0" />
           </div>
-          <div className="border-t border-card-border pt-3">
-            <p className="text-xs font-bold uppercase tracking-widest text-muted mb-2">
-              Package Includes
-            </p>
-            <BulletList
-              items={[
-                "6 Rounds of Golf",
-                "Accommodations for 3 nights",
-                "Course Premium Fees",
-                "Southern-style breakfast buffet each morning",
-                "Three-course dinner each night at your choice of resort restaurants",
-                "Use of the practice facilities and club storage",
-                "Unlimited use of the fitness center, bikes, and pools",
-                "Convenient transportation shuttles throughout the resort",
-              ]}
-            />
+          <div className="border-t ios:border-white/10 pt-3">
+            <p className="text-xs font-bold uppercase tracking-widest opacity-40 mb-2">Package Includes</p>
+            <BulletList items={[
+              "6 Rounds of Golf",
+              "Accommodations for 3 nights",
+              "Course Premium Fees",
+              "Breakfast and dinner each day",
+              "Practice facilities and club storage",
+              "Fitness center and pools",
+              "Transportation shuttles",
+            ]} />
           </div>
         </div>
-      </SectionCard>
-
-      {/* Hotel Info */}
-      <SectionCard>
-        <SectionHeader>Hotel Details</SectionHeader>
-        <div className="px-4 py-3 flex flex-col gap-2.5">
-          {[
-            { label: "Check-in", value: "4 PM" },
-            { label: "Check-out", value: "11 AM" },
-            { label: "Payments", value: "Cashless Resort" },
-          ].map(({ label, value }) => (
-            <div key={label} className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-brand">{label}</span>
-              </div>
-              <span className="text-sm font-medium text-brand">{value}</span>
-            </div>
-          ))}
-        </div>
-      </SectionCard>
-
-    </div>
+}
+footer={
+        <Button
+        rounded
+        onClick={() => navigate(`/events/${eventId}/best-in-show`)}
+        className="mb-4"
+      >
+        {locked ? "Best in Show Results" : myVote ? "Update Best in Show Vote" : "Vote for Best in Show"}
+      </Button>
+}
+/>
   );
 }
 
 function BropenParticipantRow({
-  name,
-  email,
-  phone,
-  registered,
-  handicap,
-  pendingHandicap,
-  teeSheetHandicap,
-  canEdit,
-  eventId,
-  profileUid,
-  onLinked,
+  name, email, phone, registered, handicap, pendingHandicap,
+  teeSheetHandicap: _teeSheetHandicap, canEdit, eventId, profileUid, onLinked,
 }: {
-  name: string;
-  email: string;
-  phone: string;
-  registered: boolean;
-  handicap: number | null;
-  pendingHandicap: number | null;
-  teeSheetHandicap: number | null;
-  canEdit: boolean;
-  eventId: string;
-  profileUid: string | null;
-  onLinked?: () => void;
+  name: string; email: string; phone: string; registered: boolean;
+  handicap: number | null; pendingHandicap: number | null;
+  teeSheetHandicap: number | null; canEdit: boolean; eventId: string;
+  profileUid: string | null; onLinked?: () => void;
 }) {
-  const initials = getInitials(name);
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(String(handicap ?? pendingHandicap ?? ""));
   const [saving, setSaving] = useState(false);
@@ -722,194 +561,61 @@ function BropenParticipantRow({
 
   const filteredUsers = allUsers.filter((u) => {
     const q = search.toLowerCase();
-    return (
-      u.displayName.toLowerCase().includes(q) ||
-      u.email.toLowerCase().includes(q)
-    );
+    return u.displayName.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
   });
+
+  const displayHcp = handicap ?? pendingHandicap;
 
   return (
     <div className="flex flex-col">
-      <div className="flex items-center gap-3 px-4 py-3">
-        <div className="w-9 h-9 rounded-full bg-brand/10 flex items-center justify-center shrink-0">
-          <span className="text-xs font-bold text-brand">{initials}</span>
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-brand truncate">{name}</p>
-          <div className="h-5 flex items-center">
-            {registered ? (
-              <div className="flex items-center gap-1.5">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="w-3.5 h-3.5 text-green-500 shrink-0"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2.5}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                  <polyline points="22 4 12 14.01 9 11.01" />
-                </svg>
-                {editing ? (
-                  <div className="flex items-center gap-1">
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={value}
-                      onChange={(e) => setValue(e.target.value)}
-                      className="w-14 text-xs text-brand border border-card-border rounded px-1.5 py-0 leading-5 h-5 focus:outline-none focus:border-brand"
-                      autoFocus
-                    />
-                    <button
-                      onClick={handleSave}
-                      disabled={saving}
-                      className="text-xs font-semibold text-green-600 hover:text-green-700 disabled:opacity-50 leading-5"
-                    >
-                      {saving ? "…" : "Save"}
-                    </button>
-                    <button
-                      onClick={() => setEditing(false)}
-                      className="text-xs text-muted hover:text-brand leading-5"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    {handicap !== null && (
-                      <span className="text-xs text-muted">HCP {handicap}</span>
-                    )}
-                    {teeSheetHandicap !== null && (
-                      <span className="text-xs text-muted/60">
-                        (TS {teeSheetHandicap})
-                      </span>
-                    )}
-                    {canEdit && (
-                      <button
-                        onClick={() => setEditing(true)}
-                        className="text-xs text-brand/50 hover:text-brand transition-colors"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="w-3 h-3"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={2}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                        </svg>
-                      </button>
-                    )}
-                  </>
-                )}
-              </div>
-            ) : canEdit ? (
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={openLinking}
-                  className="flex items-center gap-1 text-xs font-medium text-amber-600 hover:text-amber-700 transition-colors"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="w-3 h-3"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                  </svg>
-                  Link User
-                </button>
-                {editing ? (
-                  <div className="flex items-center gap-1">
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={value}
-                      onChange={(e) => setValue(e.target.value)}
-                      className="w-14 text-xs text-brand border border-card-border rounded px-1.5 py-0 leading-5 h-5 focus:outline-none focus:border-brand"
-                      autoFocus
-                    />
-                    <button
-                      onClick={handleSave}
-                      disabled={saving}
-                      className="text-xs font-semibold text-green-600 hover:text-green-700 disabled:opacity-50 leading-5"
-                    >
-                      {saving ? "…" : "Save"}
-                    </button>
-                    <button
-                      onClick={() => setEditing(false)}
-                      className="text-xs text-muted hover:text-brand leading-5"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-1">
-                    {pendingHandicap !== null && (
-                      <span className="text-xs text-muted">
-                        HCP {pendingHandicap}
-                      </span>
-                    )}
-                    <button
-                      onClick={() => {
-                        setValue(String(pendingHandicap ?? ""));
-                        setEditing(true);
-                      }}
-                      className="text-xs text-brand/50 hover:text-brand transition-colors"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="w-3 h-3"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                      </svg>
-                    </button>
-                  </div>
-                )}
-              </div>
-            ) : null}
-          </div>
-        </div>
-        <div className="shrink-0 flex flex-col items-end gap-1">
+      <div className="flex flex-col gap-1.5 px-4 py-3">
+        {/* Row 1: name + phone */}
+        <div className="flex items-center gap-2">
+          <p className="text-sm font-semibold truncate flex-1 min-w-0">{name}</p>
           <a
             href={`tel:${phone.replace(/\D/g, "")}`}
-            className="flex items-center gap-1 text-xs font-medium text-brand bg-brand/10 hover:bg-brand/20 px-2.5 py-1 rounded-full transition-colors"
+            className="shrink-0 flex items-center gap-1 text-xs font-normal px-2.5 py-0.5 rounded-full transition-colors"
+            style={{ color: colorMainWhite, backgroundColor: `${colorMainWhite}22` }}
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="w-3 h-3"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.27h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.91a16 16 0 0 0 6 6l.91-.91a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
             </svg>
             {formatPhone(phone)}
           </a>
+        </div>
+
+        {/* Row 2: HCP / Link User + email */}
+        <div className="flex items-center gap-1.5">
+          <div className="shrink-0 flex items-center gap-1">
+            {!registered && canEdit ? (
+              <button onClick={openLinking} className="flex items-center gap-1 text-xs font-medium text-amber-500 hover:text-amber-400 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+                Link User
+              </button>
+            ) : editing ? (
+              <div className="flex items-center gap-1">
+                <input type="number" step="0.1" value={value} onChange={(e) => setValue(e.target.value)}
+                  className="w-14 text-xs border border-card-border rounded px-1.5 py-0 leading-5 h-5 bg-transparent focus:outline-none focus:border-brand" autoFocus />
+                <button onClick={handleSave} disabled={saving} className="text-xs font-semibold text-green-600 hover:text-green-700 disabled:opacity-50 leading-5">{saving ? "…" : "Save"}</button>
+                <button onClick={() => setEditing(false)} className="text-xs opacity-50 hover:opacity-100 leading-5">✕</button>
+              </div>
+            ) : (
+              <>
+                {displayHcp !== null && (
+                  canEdit
+                    ? <button onClick={() => { setValue(String(displayHcp ?? "")); setEditing(true); }}><Chip label={`HCP ${displayHcp}`} color={colorMainBlue} /></button>
+                    : <Chip label={`HCP ${displayHcp}`} color={colorMainBlue} />
+                )}
+              </>
+            )}
+          </div>
           <a
             href={`mailto:${email}`}
-            className="text-xs text-muted hover:text-brand truncate max-w-[160px]"
+            className="ml-auto min-w-0 shrink text-xs font-normal px-2.5 py-0.5 rounded-full transition-colors truncate"
+            style={{ color: colorMainWhite, backgroundColor: `${colorMainWhite}22` }}
           >
             {email.toLowerCase()}
           </a>
@@ -917,61 +623,31 @@ function BropenParticipantRow({
       </div>
 
       {linking && (
-        <div className="mx-4 mb-3 border border-card-border rounded-lg overflow-hidden">
-          <div className="flex items-center gap-2 px-3 py-2 border-b border-card-border bg-card-bg">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="w-3.5 h-3.5 text-muted shrink-0"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
+        <div className="mx-4 mb-3 border ios:border-white/10 rounded-lg overflow-hidden">
+          <div className="flex items-center gap-2 px-3 py-2 border-b ios:border-white/10">
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5 opacity-40 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
               <circle cx="11" cy="11" r="8" />
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
-            <input
-              type="text"
-              placeholder="Search by name or email…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="flex-1 text-xs bg-transparent text-brand placeholder-muted focus:outline-none"
-              autoFocus
-            />
-            <button
-              onClick={() => setLinking(false)}
-              className="text-muted hover:text-brand text-xs"
-            >
-              ✕
-            </button>
+            <input type="text" placeholder="Search by name or email…" value={search} onChange={(e) => setSearch(e.target.value)}
+              className="flex-1 text-xs bg-transparent placeholder:opacity-40 focus:outline-none" autoFocus />
+            <button onClick={() => setLinking(false)} className="text-xs opacity-40 hover:opacity-80">✕</button>
           </div>
-          <div className="max-h-48 overflow-y-auto divide-y divide-card-border">
+          <div className="max-h-48 overflow-y-auto divide-y ios:divide-white/10">
             {filteredUsers.length === 0 ? (
-              <p className="text-xs text-muted px-3 py-2">
-                {allUsers.length === 0 ? "Loading…" : "No users found"}
-              </p>
+              <p className="text-xs opacity-40 px-3 py-2">{allUsers.length === 0 ? "Loading…" : "No users found"}</p>
             ) : (
               filteredUsers.map((u) => (
-                <button
-                  key={u.uid}
-                  disabled={linkSaving}
-                  onClick={() => handleLinkUser(u.uid)}
-                  className="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-brand/5 transition-colors disabled:opacity-50"
-                >
+                <button key={u.uid} disabled={linkSaving} onClick={() => handleLinkUser(u.uid)}
+                  className="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-white/5 transition-colors disabled:opacity-50">
                   <div className="w-7 h-7 rounded-full bg-brand/10 flex items-center justify-center shrink-0">
-                    <span className="text-xs font-bold text-brand">
-                      {getInitials(u.displayName)}
-                    </span>
+                    <span className="text-xs font-bold text-brand">{getInitials(u.displayName)}</span>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-brand truncate">
-                      {u.displayName}
-                    </p>
-                    <p className="text-xs text-muted truncate">{u.email}</p>
+                    <p className="text-xs font-semibold truncate">{u.displayName}</p>
+                    <p className="text-xs opacity-40 truncate">{u.email}</p>
                   </div>
-                  {linkSaving && <span className="text-xs text-muted">…</span>}
+                  {linkSaving && <span className="text-xs opacity-40">…</span>}
                 </button>
               ))
             )}
