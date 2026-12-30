@@ -38,7 +38,7 @@ export function ProfilePage() {
         <>
             {/*<BlockTitle>Profile</BlockTitle>*/}
             {error && <div className="px-4 py-2 text-red-500 text-sm">{error}</div>}
-            <List insetIos strongIos>
+            <List outline insetIos strongIos>
                 <Controller
                     name="displayName"
                     control={control}

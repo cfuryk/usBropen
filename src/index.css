@@ -6,6 +6,18 @@
   html {
     -webkit-tap-highlight-color: transparent;
     color-scheme: dark;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  #root {
+    height: 100%;
+    overflow: hidden;
   }
 
   /* Override webkit autofill — transition trick keeps the dark background; color-scheme: dark
