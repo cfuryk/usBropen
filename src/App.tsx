@@ -21,6 +21,7 @@ import { CreateRoundChoicePage } from '@/pages/CreateRoundChoicePage'
 import { SimpleScorePage } from '@/pages/SimpleScorePage'
 import { EditRoundPage } from '@/pages/EditRoundPage'
 import { RoundDetailPage } from '@/pages/RoundDetailPage'
+import { ManageGroupsPage } from '@/pages/ManageGroupsPage'
 import { GroupPage } from '@/pages/GroupPage'
 import { ScorecardPage } from '@/pages/ScorecardPage'
 import { SigningPage } from '@/pages/SigningPage'
@@ -77,6 +78,7 @@ export default function App() {
             <Route path="/rounds/new/score" element={<ProtectedRoute><SimpleScorePage /></ProtectedRoute>} />
             <Route path="/rounds/:roundId" element={<ProtectedRoute><RoundDetailPage /></ProtectedRoute>} />
             <Route path="/rounds/:roundId/edit" element={<ProtectedRoute><EditRoundPage /></ProtectedRoute>} />
+            <Route path="/rounds/:roundId/groups/manage" element={<ProtectedRoute><ManageGroupsPage /></ProtectedRoute>} />
             <Route path="/rounds/:roundId/groups/:groupId" element={<ProtectedRoute><GroupPage /></ProtectedRoute>} />
             <Route path="/rounds/:roundId/groups/:groupId/scorecard" element={<ProtectedRoute><ScorecardPage /></ProtectedRoute>} />
             <Route path="/rounds/:roundId/groups/:groupId/sign" element={<ProtectedRoute><SigningPage /></ProtectedRoute>} />

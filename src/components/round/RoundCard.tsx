@@ -1,9 +1,12 @@
+import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import type { Round } from '@/types'
 import { formatDate, formatTime } from '@/lib/formatters'
 import { Card } from 'konsta/react'
 import { colorMainBlue, colorMainGreen, colorMainRed, colorMainWhite } from '../layout/css'
-import { Chip } from '@/components/ui/Chip'
+import { Chip, BulletList } from '@/components/ui'
+import { BropenYear } from '@/data/bropenHistory';
 
 interface Props {
     round: Round
@@ -138,4 +141,62 @@ export function EventRoundCard({ round, noLink, linkTo, addressMap, showTeeDetai
 
     if (noLink) return inner
     return <Link to={to} className="block">{inner}</Link>
+}
+
+export function EventRoundHistoryCard({ yr }: { yr: BropenYear }) {
+    const [lightboxOpen, setLightboxOpen] = useState(false)
+
+    return (
+        <>
+            <Card outline style={{ marginBottom: 0 }}>
+                <div className="flex gap-3">
+                    <div className="flex flex-col flex-1 min-w-0 gap-1">
+                        <p className="font-bold text-base leading-tight">{yr.year} US Bropen</p>
+                        <p className="text-sm font-semibold truncate">{yr.location}</p>
+                        <div className="mt-2 flex flex-col gap-3">
+                            <div>
+                                <p className="text-xs font-bold uppercase tracking-widest opacity-40 mb-2">Scramble Winners</p>
+                                <BulletList items={yr.scrambleWinners} />
+                            </div>
+                            <div>
+                                <p className="text-xs font-bold uppercase tracking-widest opacity-40 mb-1">Best in Show</p>
+                                <BulletList items={[yr.bestInShow]} />
+                            </div>
+                        </div>
+                    </div>
+                    {yr.logo && (
+                        <button
+                            onClick={() => setLightboxOpen(true)}
+                            className="shrink-0 w-16 h-16 rounded-xl overflow-hidden ios:border ios:border-white/10 bg-white/5 flex items-center justify-center active:opacity-70"
+                        >
+                            <img src={yr.logo} alt={`${yr.year}`} className="w-full h-full object-contain" />
+                        </button>
+                    )}
+                </div>
+            </Card>
+
+            {lightboxOpen && yr.logo && createPortal(
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 px-6"
+                    onClick={() => setLightboxOpen(false)}
+                >
+                    <button
+                        onClick={() => setLightboxOpen(false)}
+                        className="absolute top-6 right-6 w-9 h-9 flex items-center justify-center rounded-full bg-white/10 text-white/80 hover:bg-white/20"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
+                    </button>
+                    <img
+                        src={yr.logo}
+                        alt={`${yr.year} US Bropen`}
+                        className="max-w-full max-h-full rounded-2xl shadow-2xl"
+                        onClick={(e) => e.stopPropagation()}
+                    />
+                </div>,
+                document.getElementById('root')!
+            )}
+        </>
+    )
 }

@@ -5,5 +5,17 @@
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
+    color-scheme: dark;
+  }
+
+  /* Override webkit autofill — transition trick keeps the dark background; color-scheme: dark
+     tells the browser to use its native dark autofill styling so the overlay blends in */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active {
+    transition: background-color 9999999s ease-in-out 0s !important;
+    -webkit-text-fill-color: rgba(255, 255, 255, 0.85) !important;
+    caret-color: white;
   }
 }

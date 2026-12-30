@@ -13,8 +13,6 @@ import { courseService } from "@/services/courseService";
 import { eventService } from "@/services/eventService";
 import { GroupCard } from "@/components/round/GroupCard";
 import { EventRoundCard } from "@/components/round/RoundCard";
-import { ManageGroupsModal } from "@/components/round/ManageGroupsModal";
-import { GroupPlannerModal } from "@/components/round/GroupPlannerModal";
 import { Spinner, Alert } from "@/components/ui";
 import { Button, Dialog, DialogButton } from "konsta/react";
 import { colorMainRed } from "@/components/layout/css";
@@ -116,8 +114,6 @@ export function RoundDetailPage() {
   const [joinPickerOpen, setJoinPickerOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [managingGroups, setManagingGroups] = useState(false);
-  const [planningGroups, setPlanningGroups] = useState(false);
   const [error, setError] = useState("");
   const [activating, setActivating] = useState(false);
   const [savingTeams, setSavingTeams] = useState(false);
@@ -338,7 +334,7 @@ export function RoundDetailPage() {
     <div className="flex flex-col gap-4">
       {/* Back to event */}
       {round.eventId && (
-        <Button rounded onClick={() => navigate(`/events/${round.eventId}`)} style={{ marginBottom: 0 }}>
+        <Button outline rounded onClick={() => navigate(`/events/${round.eventId}`)} style={{ marginBottom: 0 }}>
           Back to Event
         </Button>
       )}
@@ -592,14 +588,9 @@ export function RoundDetailPage() {
           <Button outline rounded onClick={() => navigate(`/invite-golfers?targetType=round&targetId=${round.roundId}&roundName=${encodeURIComponent(round.name)}`)} style={{ marginBottom: 0 }}>
             Invite Golfers
           </Button>
-          {groups.length > 1 && !round.match && (
-            <Button outline rounded onClick={() => setManagingGroups(true)} style={{ marginBottom: 0 }}>
+          {(groups.length > 0) && (
+            <Button outline rounded onClick={() => navigate(`/rounds/${round.roundId}/groups/manage`)} style={{ marginBottom: 0 }}>
               Manage Groups
-            </Button>
-          )}
-          {round.eventId && groups.length > 0 && (
-            <Button outline rounded onClick={() => setPlanningGroups(true)} style={{ marginBottom: 0 }}>
-              Plan Groups
             </Button>
           )}
         </>
@@ -659,29 +650,6 @@ export function RoundDetailPage() {
             }
           />
         </>
-      )}
-
-      {managingGroups && (
-        <ManageGroupsModal
-          roundId={round.roundId}
-          groups={groups}
-          onClose={() => setManagingGroups(false)}
-          isScramble={round.scoringFormat === "scramble"}
-          memberProfiles={memberProfiles}
-          allMemberIds={round.memberIds}
-          eventHandicaps={
-            Object.keys(eventHandicaps).length > 0 ? eventHandicaps : undefined
-          }
-        />
-      )}
-
-      {planningGroups && round.eventId && (
-        <GroupPlannerModal
-          eventId={round.eventId}
-          defaultNumGroups={groups.length || 6}
-          match={round.match}
-          onClose={() => setPlanningGroups(false)}
-        />
       )}
 
       {joinPickerOpen && (

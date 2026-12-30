@@ -2,8 +2,8 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { useEvent } from "@/hooks/useEvent";
-import { EventRoundCard } from "@/components/round/RoundCard";
-import { Spinner, Alert, Chip } from "@/components/ui";
+import { EventRoundCard, EventRoundHistoryCard } from "@/components/round/RoundCard";
+import { Spinner, Alert, Chip, BulletList } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { roundService } from "@/services/roundService";
 import { userService } from "@/services/userService";
@@ -200,9 +200,8 @@ export function EventDetailPage() {
 
   return (
     <>
-      <div className="flex flex-col">
-        {/* Tab switcher — negative margin cancels AppShell's pt-4 so tabs sit flush */}
-        <div className="-mt-4">
+      <div className="-mt-4">
+        <div className="sticky -top-4 z-30 bg-white ios:bg-black">
           <TabBar tabs={tabs} active={activeTab} onChange={handleTabChange} />
         </div>
 
@@ -301,46 +300,7 @@ export function EventDetailPage() {
           {activeTab === "history" && (
             <div className="flex flex-col pb-4">
               {[...BROPEN_HISTORY].reverse().map((yr) => (
-                <Card key={yr.year} header={`${yr.year} US Bropen`} headerDivider contentWrapPadding="">
-                  <div className="divide-y ios:divide-white/10">
-                    <div className="px-4 py-3 flex items-start justify-between gap-4">
-                      <div className="flex flex-col gap-1 flex-1">
-                        <p className="text-xs font-bold uppercase tracking-widest opacity-40 mb-1">Location</p>
-                        <p className="text-sm">{yr.location}</p>
-                      </div>
-                      {yr.logo && (
-                        <img
-                          src={yr.logo} alt={`${yr.year}`}
-                          className="h-20 w-auto shrink-0 cursor-pointer active:opacity-80"
-                          onClick={() => setLightboxImg(yr.logo!)}
-                        />
-                      )}
-                    </div>
-                    <div className="px-4 py-3">
-                      <p className="text-xs font-bold uppercase tracking-widest opacity-40 mb-2">Scramble Winners</p>
-                      <div className="flex flex-col gap-1">
-                        {yr.scrambleWinners.map((name) => (
-                          <div key={name} className="flex items-center gap-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5 text-amber-500 shrink-0" viewBox="0 0 24 24" fill="currentColor">
-                              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                            </svg>
-                            <span className="text-sm">{name}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="px-4 py-3">
-                      <p className="text-xs font-bold uppercase tracking-widest opacity-40 mb-1">Best in Show</p>
-                      <div className="flex items-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5 shrink-0 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                          <circle cx="12" cy="8" r="6" />
-                          <path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11" />
-                        </svg>
-                        <span className="text-sm font-semibold">{yr.bestInShow}</span>
-                      </div>
-                    </div>
-                  </div>
-                </Card>
+                <EventRoundHistoryCard yr={yr}/>
               ))}
             </div>
           )}
@@ -441,19 +401,6 @@ function MapLink({ address, label }: { address: string; label: string }) {
       </svg>
       {label}
     </a>
-  );
-}
-
-function BulletList({ items }: { items: string[] }) {
-  return (
-    <ul className="flex flex-col gap-1.5">
-      {items.map((item) => (
-        <li key={item} className="flex items-start gap-2 text-sm">
-          <span className="opacity-30 mt-0.5 shrink-0">•</span>
-          <span>{item}</span>
-        </li>
-      ))}
-    </ul>
   );
 }
 
