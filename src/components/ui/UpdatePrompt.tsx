@@ -43,7 +43,15 @@ export function UpdatePrompt() {
                     buttons={
                         <>
                             <DialogButton onClick={() => setDialogOpen(false)}>Later</DialogButton>
-                            <DialogButton strong onClick={() => { setDialogOpen(false); updateServiceWorker(true) }}>Update</DialogButton>
+                            <DialogButton strong onClick={() => {
+                                setDialogOpen(false)
+                                // Listen for the SW to take control, then navigate with href
+                                // (reload() is unreliable in installed PWA mode)
+                                navigator.serviceWorker.addEventListener('controllerchange', () => {
+                                    window.location.href = '/?updated=' + Date.now()
+                                }, { once: true })
+                                updateServiceWorker(false)
+                            }}>Update</DialogButton>
                         </>
                     }
                 />,
