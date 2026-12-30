@@ -122,9 +122,6 @@ export function RoundDetailPage() {
   const [memberProfiles, setMemberProfiles] = useState<
     Record<string, UserProfile>
   >({});
-  const [eventHandicaps, setEventHandicaps] = useState<Record<string, number>>(
-    {},
-  );
   const [allScores, setAllScores] = useState<Score[]>([]);
   const [computedCourseHandicaps, setComputedCourseHandicaps] = useState<
     Record<string, number>
@@ -145,13 +142,6 @@ export function RoundDetailPage() {
       setMemberProfiles(map);
     });
   }, [round]);
-
-  useEffect(() => {
-    if (!round?.eventId) return;
-    eventService.getEvent(round.eventId).then((event) => {
-      if (event?.handicaps) setEventHandicaps(event.handicaps);
-    });
-  }, [round?.eventId]);
 
   useEffect(() => {
     if (!round || round.status === "pending" || groups.length === 0) return;

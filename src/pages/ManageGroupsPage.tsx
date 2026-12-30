@@ -11,7 +11,6 @@ import { Chip } from '@/components/ui'
 import { TabBar } from '@/components/ui/TabBar'
 import { colorMainBlue, colorMainRed } from '@/components/layout/css'
 import {
-  FAIRNESS_STYLES,
   groupAvgHandicap,
   overallAvgHandicap,
   evaluateGroupFairness,
@@ -400,7 +399,7 @@ function PlanTab({
               <span className="text-xs font-semibold opacity-40 uppercase tracking-wider">Group {g.id}</span>
               <div className="flex items-center gap-1.5">
                 {avg != null && <span className="text-xs opacity-40">AVG {avg.toFixed(1)}</span>}
-                {rating && <Chip label={rating} color={rating === 'Fair' ? '#41f631' : rating === 'Uneven' ? '#f97316' : colorMainRed} />}
+                {rating && <Chip label={rating} color={rating === 'Great' ? '#41f631' : rating === 'Good' ? colorMainBlue : rating === 'Fair' ? '#f97316' : colorMainRed} />}
               </div>
             </div>
             <div className="p-3">
@@ -598,7 +597,7 @@ function ManageTab({
             {generating ? 'Generating…' : 'Generate Balanced'}
           </Button>
         )}
-        {overallFairness && <Chip label={overallFairness} color={overallFairness === 'Fair' ? '#41f631' : overallFairness === 'Uneven' ? '#f97316' : colorMainRed} />}
+        {overallFairness && <Chip label={overallFairness} color={overallFairness === 'Great' ? '#41f631' : overallFairness === 'Good' ? colorMainBlue : overallFairness === 'Fair' ? '#f97316' : colorMainRed} />}
         {selected && (
           <span className="text-xs opacity-50 italic">
             {profiles[selected.golferId]?.displayName ?? '…'} selected — tap another to swap
@@ -644,7 +643,7 @@ function ManageTab({
               )}
               <div className="flex items-center gap-1.5 shrink-0">
                 {avg != null && <span className="text-xs opacity-40">AVG {avg.toFixed(1)}</span>}
-                {fairness && <Chip label={fairness} color={fairness === 'Fair' ? '#41f631' : fairness === 'Uneven' ? '#f97316' : colorMainRed} />}
+                {fairness && <Chip label={fairness} color={fairness === 'Great' ? '#41f631' : fairness === 'Good' ? colorMainBlue : fairness === 'Fair' ? '#f97316' : colorMainRed} />}
               </div>
             </div>
 

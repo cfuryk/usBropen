@@ -42,6 +42,14 @@ export default defineConfig({
                 globIgnores: ['images/events/**'],
                 runtimeCaching: [
                     {
+                        urlPattern: /\/images\/events\/.*/i,
+                        handler: 'NetworkFirst',
+                        options: {
+                            cacheName: 'event-images',
+                            networkTimeoutSeconds: 5,
+                        },
+                    },
+                    {
                         urlPattern: /^https:\/\/firestore\.googleapis\.com\/.*/i,
                         handler: 'NetworkFirst',
                         options: {

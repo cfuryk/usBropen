@@ -22,7 +22,7 @@ function MenuSheet(props:{initials:string}) {
       const keys = await caches.keys()
       await Promise.all(keys.map((k) => caches.delete(k)))
     }
-    window.location.reload()
+    window.location.href = '/?updated=' + Date.now()
   }
 
   function actionRoute(route:string) {
