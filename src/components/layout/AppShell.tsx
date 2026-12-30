@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router-dom'
 import { TopNav } from './TopNav';
+import { UpdatePrompt } from '@/components/ui/UpdatePrompt'
 
 export function AppShell() {
   return (
@@ -10,6 +11,7 @@ export function AppShell() {
           <Outlet />
         </div>
       </main>
+      <UpdatePrompt />
     </div>
   )
 }

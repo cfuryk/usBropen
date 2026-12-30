@@ -13,7 +13,7 @@ export default defineConfig({
     plugins: [
         react(),
         VitePWA({
-            registerType: 'autoUpdate',
+            registerType: 'prompt',
             includeAssets: ['images/Icon_USBROPEN.svg', 'images/apple-touch-icon.png'],
             manifest: {
                 name: 'US Bropen',
