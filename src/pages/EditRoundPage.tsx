@@ -3,6 +3,7 @@ import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Timestamp } from 'firebase/firestore'
+import { createPortal } from 'react-dom'
 import { useRound } from '@/hooks/useRound'
 import { useCourses } from '@/hooks/useCourses'
 import { roundService } from '@/services/roundService'
@@ -10,10 +11,11 @@ import { userService } from '@/services/userService'
 import { eventService } from '@/services/eventService'
 import { groupService } from '@/services/groupService'
 import { roundFormSchema, RoundFormValues, MatchFormValues } from '@/schemas/roundSchemas'
-import { Input, Button, Alert, SelectField, Card, DateInput, Spinner } from '@/components/ui'
+import { Spinner, SelectListInput } from '@/components/ui'
 import { CourseSelector } from '@/components/course/CourseSelector'
 import { MatchForm } from '@/components/round/MatchForm'
 import { dateTimeFromFields } from '@/lib/formatters'
+import { List, ListInput, ListItem, Toggle, Button } from 'konsta/react'
 
 export function EditRoundPage() {
   const { roundId } = useParams<{ roundId: string }>()
@@ -92,6 +94,7 @@ export function EditRoundPage() {
   const teeOptions = selectedCourse?.tees.map((t) => ({ value: t.teeId, label: t.name })) ?? []
   const watchedDate = watch('date')
   const isFuture = !!watchedDate && watchedDate > new Date().toISOString().slice(0, 10)
+  const isPrivate = watch('isPrivate')
 
   async function onSubmit(data: RoundFormValues) {
     if (!round) return
@@ -140,137 +143,157 @@ export function EditRoundPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-bold text-brand">Edit Round</h2>
-      <Card className="p-4">
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-          {error && <Alert message={error} />}
-          <Input label="Round Name" {...register('name')} error={errors.name?.message} />
+    <form className="flex flex-col gap-3 pb-8">
+      {error && <p className="text-sm text-red-500 px-4">{error}</p>}
+
+      <List insetIos strongIos outline>
+        <ListInput
+          outline
+          label="Round Name"
+          type="text"
+          placeholder="Round Name"
+          info={errors.name?.message}
+          {...register('name')}
+        />
+
+        <Controller
+          name="courseId"
+          control={control}
+          render={({ field }) => (
+            <CourseSelector
+              standalone={false}
+              value={field.value ?? ''}
+              onChange={field.onChange}
+              onImport={(_courseId, teeIds) => {
+                if (teeIds.length === 1) setValue('teeId', teeIds[0], { shouldValidate: true })
+              }}
+              error={errors.courseId?.message}
+            />
+          )}
+        />
+
+        {selectedCourse && (
           <Controller
-            name="courseId"
+            name="teeId"
             control={control}
             render={({ field }) => (
-              <CourseSelector
+              <SelectListInput
+                label="Tee"
+                options={teeOptions}
+                placeholder="Select tees"
                 value={field.value ?? ''}
                 onChange={field.onChange}
-                onImport={(_courseId, teeIds) => {
-                  if (teeIds.length === 1) setValue('teeId', teeIds[0], { shouldValidate: true })
-                }}
-                error={errors.courseId?.message}
+                info={errors.teeId?.message}
               />
             )}
           />
-          {selectedCourse && (
-            <Controller
-              name="teeId"
-              control={control}
-              render={({ field }) => (
-                <SelectField
-                  label="Tee"
-                  options={teeOptions}
-                  placeholder="Select tees"
-                  error={errors.teeId?.message}
-                  {...field}
-                />
-              )}
-            />
-          )}
-          <Controller
-            name="date"
-            control={control}
-            render={({ field }) => (
-              <DateInput
-                label="Date"
-                value={field.value}
-                onChange={field.onChange}
-                error={errors.date?.message}
-              />
-            )}
+        )}
+
+        <ListInput
+          outline
+          label="Date"
+          type="date"
+          info={errors.date?.message}
+          {...register('date')}
+        />
+
+        {isFuture && (
+          <ListInput
+            outline
+            label="Tee Time"
+            type="time"
+            {...register('time')}
           />
-          {isFuture && (
-            <div className="flex flex-col gap-1">
-              <label className="text-sm font-medium text-brand">Tee Time</label>
-              <input
-                type="time"
-                {...register('time')}
-                className="w-full rounded-lg border border-card-border bg-card-bg px-3 py-2 text-sm text-brand focus:outline-none focus:border-brand"
-              />
-            </div>
-          )}
-          <label className="flex items-center gap-2 text-sm text-brand">
-            <input type="checkbox" {...register('isPrivate')} className="rounded" />
-            Private round (only visible to invited players)
-          </label>
-          {round?.scoringFormat === 'scramble' ? (
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-brand/10 border border-brand/30">
-              <span className="text-xs font-semibold text-brand uppercase tracking-wide">Scramble · Gross</span>
-              <span className="text-xs text-muted">(scoring format cannot be changed after creation)</span>
-            </div>
-          ) : (
-            <MatchForm value={match} onChange={setMatch} roundMembers={roundMembers} />
-          )}
-          <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium text-brand">Pre-Round Rules / Announcements</label>
-            <textarea
-              value={rules}
-              onChange={(e) => setRules(e.target.value)}
-              placeholder={"Each line becomes a separate rule item shown to players before scoring.\ne.g.\nNo mulligans\nReady golf in effect\nHandicaps are stroke index based"}
-              rows={5}
-              className="w-full rounded-lg border border-card-border bg-card-bg px-3 py-2 text-sm text-brand focus:outline-none focus:border-brand resize-none"
+        )}
+
+        <ListItem
+          title={<span className="text-sm">Private round</span>}
+          subtitle={<span className="text-xs opacity-50">Only visible to invited players</span>}
+          after={
+            <Toggle
+              checked={!!isPrivate}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                setValue('isPrivate', e.target.checked)
+              }
             />
-            <div className="flex items-center justify-between">
-              <p className="text-xs text-muted">Leave blank to show no rules modal.</p>
-              {rules.trim() && (
-                <button
-                  type="button"
-                  onClick={() => setPreviewRules(true)}
-                  className="text-xs text-brand hover:underline"
-                >
-                  Preview
-                </button>
-              )}
-            </div>
-          </div>
-          {previewRules && (() => {
-            const items = rules.trim().split('\n').filter((l) => l.trim())
-            return (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
-                <div className="w-full max-w-lg bg-white border border-card-border rounded-2xl flex flex-col overflow-hidden max-h-[85vh]">
-                  <div className="bg-brand px-5 py-4 shrink-0">
-                    <p className="text-xs text-white/60 uppercase tracking-widest font-semibold mb-0.5">Preview</p>
-                    <h2 className="text-xl font-extrabold text-white">Pre-Round Rules</h2>
-                  </div>
-                  <div className="overflow-y-auto px-5 py-4 flex flex-col gap-3">
-                    {items.map((rule, i) => (
-                      <div key={i} className="flex items-start gap-3">
-                        <span className="w-6 h-6 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
-                        <p className="text-sm text-brand leading-relaxed">{rule.trim()}</p>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="px-5 py-4 border-t border-card-border shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewRules(false)}
-                      className="w-full h-11 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-sm transition-colors"
-                    >
-                      Close Preview
-                    </button>
-                  </div>
+          }
+        />
+      </List>
+
+      {round?.scoringFormat === 'scramble' ? (
+        <div className="mx-4 flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10">
+          <span className="text-xs font-semibold text-white/70 uppercase tracking-wide">Scramble · Gross</span>
+          <span className="text-xs text-white/40">(scoring format cannot be changed after creation)</span>
+        </div>
+      ) : (
+        <MatchForm value={match} onChange={setMatch} roundMembers={roundMembers} />
+      )}
+
+      <div className="mx-4 flex flex-col gap-1">
+        <p className="text-xs font-semibold uppercase tracking-wide text-white/50 px-1">Pre-Round Rules / Announcements</p>
+        <textarea
+          value={rules}
+          onChange={(e) => setRules(e.target.value)}
+          placeholder={"Each line becomes a separate rule item shown to players before scoring.\ne.g.\nNo mulligans\nReady golf in effect\nHandicaps are stroke index based"}
+          rows={5}
+          className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:outline-none resize-none"
+        />
+        <div className="flex items-center justify-between px-1">
+          <p className="text-xs text-white/40">Leave blank to show no rules modal.</p>
+          {rules.trim() && (
+            <button
+              type="button"
+              onClick={() => setPreviewRules(true)}
+              className="text-xs text-primary hover:underline"
+            >
+              Preview
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="px-4 flex gap-2 mt-1">
+        <Button rounded disabled={isSubmitting} onClick={handleSubmit(onSubmit)} className="flex-1">
+          {isSubmitting ? 'Saving…' : 'Save Changes'}
+        </Button>
+        <Button rounded outline onClick={() => navigate(`/rounds/${roundId}`)} className="flex-1">
+          Cancel
+        </Button>
+      </div>
+
+      {createPortal(
+        previewRules ? (() => {
+          const items = rules.trim().split('\n').filter((l) => l.trim())
+          return (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
+              <div className="w-full max-w-lg bg-[#1c1c1e] border border-white/10 rounded-2xl flex flex-col overflow-hidden max-h-[85vh]">
+                <div className="px-5 py-4 border-b border-white/10 shrink-0">
+                  <p className="text-xs text-white/50 uppercase tracking-widest font-semibold mb-0.5">Preview</p>
+                  <h2 className="text-xl font-extrabold text-white">Pre-Round Rules</h2>
+                </div>
+                <div className="overflow-y-auto px-5 py-4 flex flex-col gap-3">
+                  {items.map((rule, i) => (
+                    <div key={i} className="flex items-start gap-3">
+                      <span className="w-6 h-6 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
+                      <p className="text-sm text-white leading-relaxed">{rule.trim()}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="px-5 py-4 border-t border-white/10 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewRules(false)}
+                    className="w-full h-11 rounded-xl bg-primary text-white font-bold text-sm"
+                  >
+                    Close Preview
+                  </button>
                 </div>
               </div>
-            )
-          })()}
-          <div className="flex gap-2 mt-2">
-            <Button type="submit" loading={isSubmitting} className="flex-1">
-              Save Changes
-            </Button>
-            <Button type="button" variant="secondary" onClick={() => navigate(`/rounds/${roundId}`)} className="flex-1">
-              Cancel
-            </Button>
-          </div>
-        </form>
-      </Card>
-    </div>
+            </div>
+          )
+        })() : null,
+        document.getElementById('root')!,
+      )}
+    </form>
   )
 }

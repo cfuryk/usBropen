@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useCourses } from "@/hooks/useCourses";
 import { courseService } from "@/services/courseService";
@@ -6,7 +7,15 @@ import { golfCourseApiService, type ApiCourse, type ApiTee } from "@/services/go
 import { apiTeeToTee, displayCourseName } from "@/lib/courseApiMapper";
 import { CourseSearchBox } from "./CourseSearchBox";
 import { ApiTeeSelector } from "./ApiTeeSelector";
-import { Button, Spinner, SelectField } from "@/components/ui";
+import { Spinner, SelectListInput } from "@/components/ui";
+import { List, Button } from "konsta/react";
+
+const IMPORT_SENTINEL = "__import__";
+const TRUNCATE_MAX = 38;
+
+function truncate(str: string) {
+  return str.length > TRUNCATE_MAX ? str.slice(0, TRUNCATE_MAX - 1) + "…" : str;
+}
 
 interface Props {
   value: string;
@@ -14,6 +23,8 @@ interface Props {
   onImport?: (courseId: string, teeIds: string[]) => void;
   error?: string;
   label?: string;
+  /** true (default): wraps in its own List card. false: renders bare for use inside a parent List. */
+  standalone?: boolean;
 }
 
 type ImportStep = "search" | "loading" | "select-tees" | "saving";
@@ -24,10 +35,11 @@ export function CourseSelector({
   onImport,
   error,
   label = "Course",
+  standalone = true,
 }: Props) {
   const { currentUser } = useAuth();
   const { courses } = useCourses();
-  const [showImport, setShowImport] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [importStep, setImportStep] = useState<ImportStep>("search");
   const [apiCourse, setApiCourse] = useState<ApiCourse | null>(null);
   const [selectedTees, setSelectedTees] = useState<ApiTee[]>([]);
@@ -50,16 +62,11 @@ export function CourseSelector({
   function toggleTee(tee: ApiTee) {
     setSelectedTees((prev) => {
       const exists = prev.some(
-        (t) =>
-          t.tee_name === tee.tee_name && t.course_rating === tee.course_rating,
+        (t) => t.tee_name === tee.tee_name && t.course_rating === tee.course_rating,
       );
       return exists
         ? prev.filter(
-            (t) =>
-              !(
-                t.tee_name === tee.tee_name &&
-                t.course_rating === tee.course_rating
-              ),
+            (t) => !(t.tee_name === tee.tee_name && t.course_rating === tee.course_rating),
           )
         : [...prev, tee];
     });
@@ -72,137 +79,144 @@ export function CourseSelector({
     try {
       const tees = selectedTees.map(apiTeeToTee);
       const name = displayCourseName(apiCourse);
-      const courseId = await courseService.createCourseWithTees(
-        name,
-        tees,
-        currentUser.uid,
-      );
-      // snapshot listener will update courses in all useCourses() instances automatically
+      const { courseId, teeIds } = await courseService.createCourseWithTees(name, tees, currentUser.uid, apiCourse.id);
       onChange(courseId);
-      onImport?.(
-        courseId,
-        tees.map((t) => t.teeId),
-      );
-      setShowImport(false);
-      setImportStep("search");
-      setApiCourse(null);
-      setSelectedTees([]);
+      onImport?.(courseId, teeIds);
+      closeImport();
     } catch {
       setImportError("Failed to save course. Please try again.");
       setImportStep("select-tees");
     }
   }
 
-  function cancelImport() {
-    setShowImport(false);
+  function closeImport() {
+    setImportOpen(false);
     setImportStep("search");
     setApiCourse(null);
     setSelectedTees([]);
     setImportError("");
   }
 
-  return (
-    <div className="flex flex-col gap-2">
-      {!showImport ? (
-        <SelectField
-          label={label}
-          value={value}
-          onChange={onChange}
-          options={[...courses]
-            .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""))
-            .filter((c, i, arr) => arr.findIndex((x) => x.name === c.name) === i)
-            .map((c) => ({ value: c.courseId, label: c.name }))}
-          placeholder="Select a course"
-          error={error}
-          dropdownFooter={(close) => (
-            <button
-              type="button"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                close();
-                setShowImport(true);
-              }}
-              className="w-full px-3 py-2 text-sm text-brand hover:text-brand hover:bg-card-bg text-left transition-colors"
-            >
-              + Course not listed? Search &amp; add it
-            </button>
-          )}
-        />
-      ) : (
-        <div className="flex flex-col gap-3 rounded-xl border border-card-border bg-card-bg p-4">
-          {importError && <p className="text-sm text-danger">{importError}</p>}
+  const sortedCourses = [...courses]
+    .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""))
+    .filter((c, i, arr) => arr.findIndex((x) => x.name === c.name) === i);
 
-          {importStep === "search" && (
-            <>
+  const options = [
+    ...sortedCourses.map((c) => ({ value: c.courseId, label: truncate(c.name) })),
+    { value: IMPORT_SENTINEL, label: "+ Course not listed? Search & add it" },
+  ];
+
+  function handleChange(val: string) {
+    if (val === IMPORT_SENTINEL) {
+      setImportOpen(true);
+    } else {
+      onChange(val);
+    }
+  }
+
+  const importSheet = createPortal(
+    importOpen ? (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
+        <div className="w-full max-w-lg bg-[#1c1c1e] border border-white/10 rounded-2xl flex flex-col overflow-hidden max-h-[85vh]">
+          {/* Header */}
+          <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 shrink-0">
+            <div className="w-14">
+              {importStep === "select-tees" && (
+                <button
+                  className="text-sm text-blue-400 font-medium"
+                  onClick={() => { setImportStep("search"); setApiCourse(null); setSelectedTees([]); }}
+                >
+                  ← Back
+                </button>
+              )}
+            </div>
+            <span className="text-sm font-semibold text-white">Add Course</span>
+            <div className="w-14 text-right">
+              <button className="text-sm text-blue-400 font-medium" onClick={closeImport}>
+                Done
+              </button>
+            </div>
+          </div>
+
+          {/* Content */}
+          <div className="overflow-y-auto p-4 flex flex-col gap-3">
+            {importError && <p className="text-sm text-red-500">{importError}</p>}
+
+            {importStep === "search" && (
               <CourseSearchBox onSelect={handleApiCourseSelect} />
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={cancelImport}
-              >
-                Back to course list
-              </Button>
-            </>
-          )}
+            )}
 
-          {importStep === "loading" && (
-            <div className="flex items-center justify-center gap-3 py-6">
-              <Spinner size="sm" />
-              <p className="text-muted text-sm">Loading course details...</p>
-            </div>
-          )}
-
-          {importStep === "select-tees" && apiCourse && (
-            <>
-              <ApiTeeSelector
-                course={apiCourse}
-                selectedTees={selectedTees}
-                onToggle={toggleTee}
-              />
-              <div className="flex gap-2 pt-1">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    setImportStep("search");
-                    setApiCourse(null);
-                  }}
-                  className="flex-1"
-                >
-                  Back
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={selectedTees.length === 0}
-                  onClick={handleImport}
-                  className="flex-1"
-                >
-                  Save &amp; Select
-                </Button>
+            {importStep === "loading" && (
+              <div className="flex items-center justify-center gap-3 py-8">
+                <Spinner size="sm" />
+                <p className="text-sm opacity-60">Loading course details…</p>
               </div>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={cancelImport}
-                className="w-full"
-              >
-                Cancel
-              </Button>
-            </>
-          )}
+            )}
 
-          {importStep === "saving" && (
-            <div className="flex items-center justify-center gap-3 py-6">
-              <Spinner size="sm" />
-              <p className="text-muted text-sm">Saving course...</p>
-            </div>
-          )}
+            {importStep === "select-tees" && apiCourse && (
+              <>
+                <ApiTeeSelector
+                  course={apiCourse}
+                  selectedTees={selectedTees}
+                  onToggle={toggleTee}
+                />
+                <div className="flex gap-2 pt-1">
+                  <Button
+                    small outline rounded
+                    onClick={() => { setImportStep("search"); setApiCourse(null); }}
+                    className="flex-1"
+                  >
+                    Back
+                  </Button>
+                  <Button
+                    small rounded
+                    disabled={selectedTees.length === 0}
+                    onClick={handleImport}
+                    className="flex-1"
+                  >
+                    Save &amp; Select
+                  </Button>
+                </div>
+              </>
+            )}
+
+            {importStep === "saving" && (
+              <div className="flex items-center justify-center gap-3 py-8">
+                <Spinner size="sm" />
+                <p className="text-sm opacity-60">Saving course…</p>
+              </div>
+            )}
+          </div>
         </div>
-      )}
-    </div>
+      </div>
+    ) : null,
+    document.getElementById("root")!,
+  );
+
+  const field = (
+    <SelectListInput
+      label={label}
+      options={options}
+      value={value || ""}
+      onChange={handleChange}
+      placeholder="Select a course"
+      info={error}
+    />
+  );
+
+  if (standalone) {
+    return (
+      <>
+        <List insetIos strongIos>{field}</List>
+        {importSheet}
+      </>
+    );
+  }
+
+  return (
+    <>
+      {field}
+      {importSheet}
+    </>
   );
 }

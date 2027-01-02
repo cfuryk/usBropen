@@ -1,3 +1,5 @@
+import { Button } from 'konsta/react'
+
 interface Props {
   currentHole: number;
   totalHoles: number;
@@ -22,14 +24,15 @@ export function HoleNavigation({
 
   return (
     <div className="flex items-center justify-between gap-2">
-      <button
-        type="button"
+      <Button
+        small
+        rounded
+        tonal
         onClick={onPrev}
         disabled={currentHole === 1}
-        className="h-9 px-4 rounded-lg bg-btn-secondary hover:bg-card-bg border border-card-border text-sm font-semibold text-muted disabled:opacity-30 shrink-0 inline-flex items-center justify-center"
       >
-        Prev
-      </button>
+        ← Prev
+      </Button>
       {strokes > 0 ? (
         <div className="flex items-center gap-1.5 text-xs text-brand">
           <span className="flex gap-0.5">
@@ -48,22 +51,23 @@ export function HoleNavigation({
         <span />
       )}
       {showReview ? (
-        <button
-          type="button"
+        <Button
+          small
+          rounded
+          colors={{ fillBgIos: 'bg-danger' }}
           onClick={onReview}
-          className="h-9 px-4 rounded-lg bg-danger hover:bg-danger/90 text-sm font-semibold text-white shrink-0 inline-flex items-center justify-center"
         >
           Review Round
-        </button>
+        </Button>
       ) : (
-        <button
-          type="button"
+        <Button
+          small
+          rounded
           onClick={onNext}
           disabled={onLast}
-          className="h-9 px-4 rounded-lg bg-brand hover:bg-brand-hover border border-brand text-sm font-semibold text-white disabled:opacity-30 shrink-0 inline-flex items-center justify-center"
         >
           Next →
-        </button>
+        </Button>
       )}
     </div>
   );

@@ -4,8 +4,10 @@ import { scrambleService } from "@/services/scrambleService";
 import { courseService } from "@/services/courseService";
 import type { Course } from "@/types";
 import type { ScrambleRound } from "@/types/scramble";
-import { Button, Spinner } from "@/components/ui";
+import { Spinner, SectionLabel } from "@/components/ui";
+import { SelectListInput } from "@/components/ui/SelectListInput";
 import { formatDate } from "@/lib/formatters";
+import { Button, List, ListItem } from "konsta/react";
 
 export function AdminScrambleBackfillPage() {
   const navigate = useNavigate();
@@ -39,92 +41,61 @@ export function AdminScrambleBackfillPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-3">
-        <button
-          onClick={() => navigate("/admin")}
-          className="text-muted hover:text-brand transition-colors"
-        >
-          <svg
-            className="w-5 h-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-        </button>
-        <h1 className="text-xl font-bold text-brand">Scramble Tee Backfill</h1>
-      </div>
+      <Button rounded onClick={() => navigate("/admin")}>Back</Button>
 
       {loading ? (
-        <Spinner/>
+        <Spinner />
       ) : rounds.length === 0 ? (
-        <div className="bg-card-bg border border-card-border rounded-xl px-4 py-8 text-center">
-          <p className="text-sm font-semibold text-brand">All done!</p>
-          <p className="text-sm text-muted mt-1">
-            All completed rounds have a tee assigned.
-          </p>
-        </div>
+        <List insetIos strongIos>
+          <ListItem
+            title="All done!"
+            subtitle="All completed rounds have a tee assigned."
+          />
+        </List>
       ) : (
         <>
-          <p className="text-sm text-muted">
-            {rounds.length} round{rounds.length !== 1 ? "s" : ""} need a tee
-            assigned.
-          </p>
-          <div className="bg-card-bg border border-card-border rounded-xl overflow-hidden">
-            <div className="divide-y divide-card-border">
-              {rounds.map((r) => {
-                const course = courses.find((c) => c.courseId === r.courseId);
-                const teeOptions = course?.tees ?? [];
-                return (
-                  <div
-                    key={r.roundId}
-                    className="px-4 py-3 flex flex-col gap-2"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold text-brand">
-                        {r.courseName}
-                      </p>
-                      <p className="text-xs text-muted">{formatDate(r.date)}</p>
-                    </div>
-                    {teeOptions.length === 0 ? (
-                      <p className="text-xs text-muted italic">
-                        No tees found for this course.
-                      </p>
+          <SectionLabel>{rounds.length} round{rounds.length !== 1 ? "s" : ""} need a tee assigned</SectionLabel>
+          <List insetIos strongIos>
+            {rounds.map((r) => {
+              const course = courses.find((c) => c.courseId === r.courseId);
+              const teeOptions = (course?.tees ?? []).map((t) => ({
+                value: t.teeId,
+                label: `${t.name} (Par ${t.par})`,
+              }));
+              return (
+                <ListItem
+                  key={r.roundId}
+                  title={<span className="text-sm font-semibold">{r.courseName}</span>}
+                  subtitle={<span className="text-xs ios:text-white/50">{formatDate(r.date)}</span>}
+                  footer={
+                    teeOptions.length === 0 ? (
+                      <span className="text-xs ios:text-white/40 italic">No tees found for this course.</span>
                     ) : (
-                      <div className="flex items-center gap-2">
-                        <select
-                          value={selections[r.roundId] ?? ""}
-                          onChange={(e) =>
-                            setSelections((p) => ({
-                              ...p,
-                              [r.roundId]: e.target.value,
-                            }))
-                          }
-                          className="flex-1 text-sm text-brand bg-white border border-card-border rounded-lg px-3 py-1.5 focus:outline-none focus:border-brand"
-                        >
-                          <option value="">- Select tee -</option>
-                          {teeOptions.map((t) => (
-                            <option key={t.teeId} value={t.teeId}>
-                              {t.name} (Par {t.par})
-                            </option>
-                          ))}
-                        </select>
+                      <div className="flex items-end gap-2 pt-1">
+                        <div className="flex-1">
+                          <SelectListInput
+                            label="Tee"
+                            options={teeOptions}
+                            value={selections[r.roundId] ?? ""}
+                            placeholder="Select tee"
+                            onChange={(v) => setSelections((p) => ({ ...p, [r.roundId]: v }))}
+                          />
+                        </div>
                         <Button
-                          size="sm"
+                          small
+                          rounded
                           onClick={() => handleSave(r.roundId)}
                           disabled={!selections[r.roundId] || saving[r.roundId]}
                         >
                           {saving[r.roundId] ? "…" : "Save"}
                         </Button>
                       </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+                    )
+                  }
+                />
+              );
+            })}
+          </List>
         </>
       )}
     </div>

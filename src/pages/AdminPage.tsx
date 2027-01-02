@@ -3,7 +3,9 @@ import { useAuth } from '@/hooks/useAuth'
 import { userService } from '@/services/userService'
 import type { UserProfile } from '@/types'
 import { UserRow } from '@/components/admin/UserRow'
-import { Card, Spinner } from '@/components/ui'
+import { Spinner } from '@/components/ui'
+import { List } from 'konsta/react'
+import { SectionLabel } from '@/components/ui'
 
 export function AdminPage() {
   const { currentUser } = useAuth()
@@ -26,12 +28,12 @@ export function AdminPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-bold text-brand">Users</h2>
+    <div className="flex flex-col">
+      <SectionLabel className="mb-1">Users</SectionLabel>
       {loading ? (
-        <Spinner/>
+        <div className="flex justify-center py-8"><Spinner /></div>
       ) : (
-        <Card>
+        <List insetIos strongIos outline>
           {users.map((user) => (
             <UserRow
               key={user.uid}
@@ -41,7 +43,7 @@ export function AdminPage() {
               onToggleScramble={(scrambleAccess) => handleToggleScramble(user.uid, scrambleAccess)}
             />
           ))}
-        </Card>
+        </List>
       )}
     </div>
   )

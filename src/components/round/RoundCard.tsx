@@ -27,25 +27,34 @@ export function RoundCard({ round, currentUserId: _currentUserId, showStatus: _s
             outline
             style={{marginBottom: "0px"}}
         >
-            <div className="flex flex-col gap-0.5 min-w-0">
-                <p className="font-bold truncate">{round.name}</p>
-                <p className="font-bold truncate">{round.courseName}</p>
-                <br/>
-                <p className="text-sm opacity-50">{formatDate(round.date)} · {formatTime(round.date)}</p>
-                {addressMap && <div>{addressMap}</div>}
-                {(round.teeName || round.teeYardage != null) && (
-                    <p className="text-sm opacity-50">
-                        {round.teeName}{round.teeYardage != null ? ` · ${round.teeYardage.toLocaleString()} yds` : ''}
-                    </p>
-                )}
-                {(round.teeRating != null || round.teeSlope != null) && (
-                    <p className="text-sm opacity-50">
-                        {[
-                            round.teeRating != null ? `Rating ${round.teeRating}` : null,
-                            round.teeSlope != null ? `Slope ${round.teeSlope}` : null,
-                        ].filter(Boolean).join(' · ')}
-                    </p>
-                )}
+            <div className="flex items-start gap-3">
+                <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+                    <p className="font-bold truncate">{round.name}</p>
+                    <p className="font-bold truncate">{round.courseName}</p>
+                    <br/>
+                    <p className="text-sm opacity-50">{formatDate(round.date)} · {formatTime(round.date)}</p>
+                    {addressMap && <div>{addressMap}</div>}
+                    {(round.teeName || round.teeYardage != null) && (
+                        <p className="text-sm opacity-50">
+                            {round.teeName}{round.teeYardage != null ? ` · ${round.teeYardage.toLocaleString()} yds` : ''}
+                        </p>
+                    )}
+                    {(round.teeRating != null || round.teeSlope != null) && (
+                        <p className="text-sm opacity-50">
+                            {[
+                                round.teeRating != null ? `Rating ${round.teeRating}` : null,
+                                round.teeSlope != null ? `Slope ${round.teeSlope}` : null,
+                            ].filter(Boolean).join(' · ')}
+                        </p>
+                    )}
+                </div>
+                <div className="shrink-0 w-14 h-14 rounded-xl overflow-hidden ios:border ios:border-white/10 bg-white/5 flex items-center justify-center">
+                    <img
+                        src={getCourseLogoSrc(round.courseName)}
+                        alt={round.courseName}
+                        className="w-full h-full object-contain"
+                    />
+                </div>
             </div>
         </Card>
     )
@@ -64,25 +73,7 @@ interface EventRoundCardProps {
     showTeeDetails?: boolean
 }
 
-const courseLogoMap: { key: string; src: string }[] = [
-    { key: 'no. 2',   src: '/images/events/No2.png' },
-    { key: 'no 2',    src: '/images/events/No2.png' },
-    { key: 'no. 4',   src: '/images/events/No4.png' },
-    { key: 'no 4',    src: '/images/events/No4.png' },
-    { key: 'no. 8',   src: '/images/events/No8.png' },
-    { key: 'no 8',    src: '/images/events/No8.png' },
-    { key: 'no. 10',  src: '/images/events/No10.png' },
-    { key: 'no 10',   src: '/images/events/No10.png' },
-    { key: 'no. 11',  src: '/images/events/No11.png' },
-    { key: 'no 11',   src: '/images/events/No11.png' },
-    { key: 'cradle',  src: '/images/events/Cradle.png' },
-    { key: 'thistle', src: '/images/events/Thistle.png' },
-]
-
-function getCourseLogoSrc(courseName: string): string {
-    const lower = courseName.toLowerCase()
-    return courseLogoMap.find(({ key }) => lower.includes(key))?.src ?? '/images/events/No4.png'
-}
+import { getCourseLogoSrc } from "@/lib/courseImages"
 
 const statusStyle: Record<string, { label: string; color: string }> = {
     pending:   { label: 'Pending',   color: colorMainRed },

@@ -8,6 +8,7 @@ const workspaces = [
   { label: 'Scores', description: 'Search, view, and edit all golfer scores', path: '/admin/scores' },
   { label: 'Bets', description: 'View and monitor all side bets across all rounds', path: '/admin/bets' },
   { label: 'Scramble Backfill', description: 'Assign tee data to completed scramble rounds', path: '/admin/scramble-backfill' },
+  { label: 'Courses', description: 'Manage courses, merge duplicates, and link to API data', path: '/admin/link-courses' },
 ]
 
 export function AdminPage() {

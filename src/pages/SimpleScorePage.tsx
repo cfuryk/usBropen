@@ -6,12 +6,13 @@ import { useNavigate } from 'react-router-dom'
 import { Timestamp } from 'firebase/firestore'
 import { useAuth } from '@/hooks/useAuth'
 import { useCourses } from '@/hooks/useCourses'
-import { Input, Button, Alert, SelectField, Card, DateInput } from '@/components/ui'
 import { CourseSelector } from '@/components/course/CourseSelector'
 import { localDateFromString } from '@/lib/formatters'
 import { golferScoreService } from '@/services/golferScoreService'
 import { userService } from '@/services/userService'
 import type { UserProfile } from '@/types'
+import { SelectListInput } from '@/components/ui'
+import { List, ListInput, Button } from 'konsta/react'
 
 const schema = z.object({
   courseId: z.string().min(1, 'Select a course'),
@@ -41,7 +42,7 @@ export function SimpleScorePage() {
     }
   }, [currentUser?.uid, isAdmin])
 
-  const { register, handleSubmit, watch, control, setValue, formState: { errors, isSubmitting } } =
+  const { handleSubmit, watch, control, setValue, formState: { errors, isSubmitting } } =
     useForm<FormValues>({
       resolver: zodResolver(schema),
       defaultValues: { date: new Date().toISOString().slice(0, 10), grossScore: undefined },
@@ -57,21 +58,13 @@ export function SimpleScorePage() {
       setError('')
       const course = courses.find((c) => c.courseId === data.courseId)
       const tee = course?.tees.find((t) => t.teeId === data.teeId)
-      if (!course || !tee) {
-        setError('Invalid course or tee selection.')
-        return
-      }
+      if (!course || !tee) { setError('Invalid course or tee selection.'); return }
 
       const golferId = targetUid || currentUser.uid
       const golfer = isAdmin && targetUid !== currentUser.uid
         ? allUsers.find((u) => u.uid === golferId)
         : userProfile
-      if (!golfer) {
-        setError('Selected golfer not found.')
-        return
-      }
-
-      const roundDate = Timestamp.fromDate(localDateFromString(data.date))
+      if (!golfer) { setError('Selected golfer not found.'); return }
 
       await golferScoreService.addScoreFromSimple({
         golferId,
@@ -81,7 +74,7 @@ export function SimpleScorePage() {
         courseName: course.name,
         teeId: data.teeId,
         teeName: tee.name,
-        date: roundDate,
+        date: Timestamp.fromDate(localDateFromString(data.date)),
         grossScore: data.grossScore,
         courseRating: tee.rating,
         slope: tee.slope,
@@ -96,91 +89,103 @@ export function SimpleScorePage() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-bold text-brand">Enter Score</h2>
-      <Card className="p-4">
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-          {error && <Alert message={error} />}
+    //<div className="flex flex-col gap-3 pb-8">
 
-          {isAdmin && allUsers.length > 0 && (
-            <div className="flex flex-col gap-1">
-              <label className="text-sm font-medium text-brand">Golfer</label>
-              <select
-                value={targetUid}
-                onChange={(e) => setTargetUid(e.target.value)}
-                className="w-full rounded-lg border border-card-border bg-card-bg px-3 py-2 text-sm text-brand focus:outline-none focus:border-brand"
-              >
-                {allUsers.map((u) => (
-                  <option key={u.uid} value={u.uid}>
-                    {u.displayName}{u.uid === currentUser?.uid ? ' (you)' : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <Controller
-            name="courseId"
-            control={control}
-            render={({ field }) => (
-              <CourseSelector
-                value={field.value ?? ''}
-                onChange={field.onChange}
-                onImport={(_courseId, teeIds) => {
-                  if (teeIds.length === 1) setValue('teeId', teeIds[0], { shouldValidate: true })
-                }}
-                error={errors.courseId?.message}
-              />
-            )}
+      //{error && <p className="text-sm text-red-500 px-4">{error}</p>}
+<>
+      {error && <p className="text-sm text-red-500 px-4">{error}</p>}
+      {/* All inputs in one card */}
+      <List insetIos strongIos outline>
+        {isAdmin && allUsers.length > 0 && (
+          <SelectListInput
+            label="Golfer"
+            options={allUsers.map((u) => ({
+              value: u.uid,
+              label: u.displayName + (u.uid === currentUser?.uid ? ' (you)' : ''),
+            }))}
+            value={targetUid}
+            onChange={setTargetUid}
           />
+        )}
 
-          {selectedCourse && (
-            <Controller
-              name="teeId"
-              control={control}
-              render={({ field }) => (
-                <SelectField
-                  label="Tee"
-                  options={teeOptions}
-                  placeholder="Select tees"
-                  error={errors.teeId?.message}
-                  {...field}
-                />
-              )}
+        <Controller
+          name="courseId"
+          control={control}
+          render={({ field }) => (
+            <CourseSelector
+              standalone={false}
+              value={field.value ?? ''}
+              onChange={field.onChange}
+              onImport={(_courseId, teeIds) => {
+                if (teeIds.length === 1) setValue('teeId', teeIds[0], { shouldValidate: true })
+              }}
+              error={errors.courseId?.message}
             />
           )}
+        />
 
+        {selectedCourse && (
           <Controller
-            name="date"
+            name="teeId"
             control={control}
             render={({ field }) => (
-              <DateInput
-                label="Date Played"
-                value={field.value}
+              <SelectListInput
+                label="Tee"
+                options={teeOptions}
+                placeholder="Select tees"
+                value={field.value ?? ''}
                 onChange={field.onChange}
-                error={errors.date?.message}
+                info={errors.teeId?.message}
               />
             )}
           />
+        )}
 
-          <Input
-            label="Score"
-            type="number"
-            placeholder="e.g. 92"
-            {...register('grossScore')}
-            error={errors.grossScore?.message}
-          />
+        <Controller
+          name="date"
+          control={control}
+          render={({ field }) => (
+            <ListInput
+              outline
+              label="Date Played"
+              type="date"
+              value={field.value}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => field.onChange(e.target.value)}
+              onBlur={field.onBlur}
+              info={errors.date?.message}
+            />
+          )}
+        />
 
-          <div className="flex gap-2 mt-2">
-            <Button type="submit" loading={isSubmitting} className="flex-1">
-              Save Score
-            </Button>
-            <Button type="button" variant="secondary" onClick={() => navigate('/rounds/new')} className="flex-1">
-              Cancel
-            </Button>
-          </div>
-        </form>
-      </Card>
-    </div>
+        <Controller
+          name="grossScore"
+          control={control}
+          render={({ field }) => (
+            <ListInput
+              outline
+              label="Score"
+              type="number"
+              placeholder="e.g. 92"
+              value={field.value?.toString() ?? ''}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                field.onChange(e.target.value === '' ? undefined : Number(e.target.value))
+              }
+              onBlur={field.onBlur}
+              info={errors.grossScore?.message}
+            />
+          )}
+        />
+      </List>
+
+      <div className="px-4 flex flex-col gap-3">
+        <Button rounded onClick={handleSubmit(onSubmit)} disabled={isSubmitting}>
+          {isSubmitting ? 'Saving…' : 'Save Score'}
+        </Button>
+        <Button outline rounded onClick={() => navigate('/rounds/new')}>
+          Cancel
+        </Button>
+      </div>
+      </>
+    //</div>
   )
 }

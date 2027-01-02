@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { eventService } from '@/services/eventService'
-import { Spinner, Card, Button } from '@/components/ui'
+import { Spinner, Card } from '@/components/ui'
 import { EventCard } from '@/components/round/EventCard'
 import type { GolfEvent } from '@/types'
+import { Button } from 'konsta/react';
 
 function RemoveUnlinkedButton({ event }: { event: GolfEvent }) {
   const [confirming, setConfirming] = useState(false)
@@ -71,10 +72,7 @@ export function AdminEventsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-brand">Admin Events</h2>
-        <Button variant="primary" size="sm" onClick={() => navigate('/admin')}>Back</Button>
-      </div>
+      <Button rounded onClick={() => navigate('/admin')}>Back</Button>
       {loading ? (
         <div className="flex justify-center py-12"><Spinner /></div>
       ) : events.length === 0 ? (

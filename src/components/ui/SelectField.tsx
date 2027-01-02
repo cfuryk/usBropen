@@ -22,7 +22,7 @@ interface Props {
 }
 
 export const SelectField = forwardRef<HTMLButtonElement, Props>(
-  ({ label, error, options, placeholder = 'Select…', value, onChange, disabled, className = '', id, dropdownFooter, colorScheme = 'green' }, ref) => {
+  ({ label, error, options, placeholder = 'Select…', value, onChange, disabled, className = '', id, dropdownFooter, colorScheme: _colorScheme = 'green' }, ref) => {
     const [open, setOpen] = useState(false)
     const containerRef = useRef<HTMLDivElement>(null)
     const buttonRef = useRef<HTMLButtonElement>(null)
@@ -63,11 +63,14 @@ export const SelectField = forwardRef<HTMLButtonElement, Props>(
             type="button"
             disabled={disabled}
             onClick={() => setOpen((v) => !v)}
-            className={`w-full flex items-center justify-between rounded-lg border px-3 py-2 text-base text-left focus:outline-none focus:ring-2 ${colorScheme === 'blue' ? 'focus:ring-blue-500' : 'focus:ring-brand'} transition-colors ${
-              error ? 'border-red-500' : 'border-card-border'
-            } ${disabled ? 'bg-white text-muted cursor-not-allowed' : 'bg-white text-brand hover:border-muted cursor-pointer'}`}
+            className={`w-full flex items-center justify-between rounded-lg border px-3 py-2 text-base text-left focus:outline-none transition-colors ${
+              error ? 'border-red-500' : 'border-card-border ios:border-white/15'
+            } ${disabled
+              ? 'bg-white ios:bg-white/5 text-muted cursor-not-allowed'
+              : 'bg-white ios:bg-white/8 text-brand ios:text-white hover:border-muted cursor-pointer'
+            }`}
           >
-            <span className={selected ? 'text-brand' : 'text-muted'}>
+            <span className={selected ? 'text-brand ios:text-white' : 'text-muted ios:text-white/40'}>
               {selected ? selected.label : placeholder}
             </span>
             <svg
@@ -79,9 +82,9 @@ export const SelectField = forwardRef<HTMLButtonElement, Props>(
           </button>
 
           {open && (
-            <ul className="absolute z-50 mt-1 w-full rounded-lg border border-card-border bg-white shadow-xl overflow-auto max-h-60 py-1">
+            <ul className="absolute z-50 mt-1 w-full rounded-lg border border-card-border ios:border-white/10 bg-white ios:bg-zinc-900 shadow-xl overflow-auto max-h-60 py-1">
               {options.length === 0 && !dropdownFooter ? (
-                <li className="px-3 py-2 text-sm text-muted">No options</li>
+                <li className="px-3 py-2 text-sm text-muted ios:text-white/40">No options</li>
               ) : (
                 options.map((opt) => (
                   <li
@@ -91,8 +94,8 @@ export const SelectField = forwardRef<HTMLButtonElement, Props>(
                       opt.disabled
                         ? 'text-card-border cursor-not-allowed'
                         : opt.value === value
-                        ? colorScheme === 'blue' ? 'bg-blue-600 text-white cursor-pointer' : 'bg-brand text-white cursor-pointer'
-                        : 'text-brand hover:bg-card-bg cursor-pointer'
+                        ? 'bg-blue-600 text-white cursor-pointer'
+                        : 'text-brand ios:text-white hover:bg-card-bg ios:hover:bg-white/10 cursor-pointer'
                     }`}
                   >
                     {opt.label}
@@ -101,7 +104,7 @@ export const SelectField = forwardRef<HTMLButtonElement, Props>(
               )}
               {dropdownFooter && (
                 <>
-                  {options.length > 0 && <li className="border-t border-card-border my-1" />}
+                  {options.length > 0 && <li className="border-t border-card-border ios:border-white/10 my-1" />}
                   <li>{dropdownFooter(() => setOpen(false))}</li>
                 </>
               )}

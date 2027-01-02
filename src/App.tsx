@@ -45,6 +45,7 @@ import { AdminEventsPage } from '@/pages/admin/AdminEventsPage'
 import { AdminScoresPage } from '@/pages/admin/AdminScoresPage'
 import { AdminBetsPage } from '@/pages/admin/AdminBetsPage'
 import { AdminScrambleBackfillPage } from '@/pages/admin/AdminScrambleBackfillPage'
+import { AdminCourseLinkPage } from '@/pages/admin/AdminCourseLinkPage'
 import { InviteGolfersPage } from '@/pages/InviteGolfersPage'
 import { SideBetsPage } from '@/pages/SideBetsPage'
 import { SideBetDetailPage } from '@/pages/SideBetDetailPage'
@@ -112,6 +113,7 @@ export default function App() {
             <Route path="/admin/scores" element={<ProtectedRoute requireAdmin><AdminScoresPage /></ProtectedRoute>} />
             <Route path="/admin/bets" element={<ProtectedRoute requireAdmin><AdminBetsPage /></ProtectedRoute>} />
             <Route path="/admin/scramble-backfill" element={<ProtectedRoute requireAdmin><AdminScrambleBackfillPage /></ProtectedRoute>} />
+            <Route path="/admin/link-courses" element={<ProtectedRoute requireAdmin><AdminCourseLinkPage /></ProtectedRoute>} />
 
             <Route path="/invite-golfers" element={<ProtectedRoute><InviteGolfersPage /></ProtectedRoute>} />
 

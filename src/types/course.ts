@@ -22,6 +22,7 @@ export interface Course {
   createdAt: import('firebase/firestore').Timestamp
   updatedAt: import('firebase/firestore').Timestamp
   tees: Tee[]
+  apiCourseId?: number
 }
 
 export interface CourseFormData {

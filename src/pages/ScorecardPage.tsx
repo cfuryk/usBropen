@@ -7,7 +7,6 @@ import { useGroups } from '@/hooks/useGroup'
 import { useAuth } from '@/hooks/useAuth'
 import { scoreService } from '@/services/scoreService'
 import { groupService } from '@/services/groupService'
-import { sideBetService } from '@/services/sideBetService'
 import { roundChatService } from '@/services/roundChatService'
 import { buildScoringAlerts } from '@/lib/scoringAlerts'
 import { HoleInfo } from '@/components/scorecard/HoleInfo'
@@ -17,14 +16,11 @@ import { MatchScoreSummary } from '@/components/scorecard/MatchScoreSummary'
 import { ScrambleScoreSummary } from '@/components/scorecard/ScrambleScoreSummary'
 import { ScorecardGrid } from '@/components/scorecard/ScorecardGrid'
 import { RoundChat } from '@/components/scorecard/RoundChat'
-import { HammerBetBar } from '@/components/scorecard/HammerBetBar'
-import { ActiveBetsPanel } from '@/components/sideBets/ActiveBetsPanel'
-import { useSideBets } from '@/hooks/useSideBets'
 import { bbMatchPlayHoleStatus, matchStatusLabel } from '@/lib/scoring'
 import { TabBar, Spinner } from '@/components/ui'
 import type { Score, Group, Hole } from '@/types'
 
-type TabKey = 'scoring' | 'scorecard' | 'leaderboard' | 'bets'
+type TabKey = 'scoring' | 'scorecard' | 'leaderboard'
 
 function getInitialTab(): TabKey {
     try {
@@ -71,7 +67,6 @@ export function ScorecardPage() {
     const { currentUser, userProfile } = useAuth()
     const navigate = useNavigate()
     const allRoundScores = useRoundScores(roundId)
-    const { sideBets } = useSideBets(roundId!)
     const [currentHole, setCurrentHole] = useState(1)
     const [holeInitialised, setHoleInitialised] = useState(false)
     const startingRef = useRef(false)
@@ -206,19 +201,6 @@ export function ScorecardPage() {
     )
 
     const uid = currentUser!.uid
-    const hammerBet = !isScramble
-        ? sideBets.find(
-            (b) =>
-                b.type === 'HAMMER' &&
-                (b.status === 'active' || b.status === 'pending') &&
-                b.hammerConfig != null &&
-                b.participantIds.includes(uid) &&
-                group.golferIds.some((id) => b.participantIds.includes(id)),
-          ) ?? null
-        : null
-    const hammerMySide = hammerBet
-        ? (hammerBet.hammerConfig!.sideA.includes(uid) ? 'A' : 'B')
-        : null
 
     async function handleScoreSelect(grossScore: number) {
         if (!myScore) return
@@ -268,35 +250,6 @@ export function ScorecardPage() {
             }
         }
 
-        // Auto-record hammer hole result when navigating away from a scored hole
-        if (hammerBet && hammerBet.hammerConfig) {
-            const cfg = hammerBet.hammerConfig
-            // Never overwrite a conceded hole
-            const existingResult = cfg.holeResults.find((r) => r.hole === currentHole)
-            if (!existingResult || existingResult.foldedBy === null) {
-            const holeScoreFor = (uids: string[], useNet: boolean): number | null => {
-                const holeScores = uids.map((uid) => {
-                    const sc = allRoundScores.find((s) => s.golferId === uid)
-                    const hs = sc?.scores.find((s) => s.hole === currentHole)
-                    return hs ? (useNet ? hs.netScore : hs.grossScore) : null
-                })
-                if (holeScores.some((s) => s === null)) return null
-                return Math.min(...(holeScores as number[]))
-            }
-            const useNet = cfg.scoring === 'net'
-            const sideAScore = holeScoreFor(cfg.sideA, useNet)
-            const sideBScore = holeScoreFor(cfg.sideB, useNet)
-            if (sideAScore !== null && sideBScore !== null) {
-                const winningSide: 'A' | 'B' | 'tie' =
-                    sideAScore < sideBScore ? 'A' : sideBScore < sideAScore ? 'B' : 'tie'
-                sideBetService.recordHoleResult(
-                    roundId!, hammerBet.sideBetId, currentHole,
-                    winningSide, cfg.currentHoleStake, cfg.currentHoleHammers, cfg.baseStake,
-                ).catch(() => { /* non-critical */ })
-            }
-            } // end concede guard
-        }
-
         holeSnapshotRef.current[nextHole] = myScore?.scores.find((s) => s.hole === nextHole)?.grossScore ?? null
         setCurrentHole(nextHole)
     }
@@ -339,12 +292,10 @@ export function ScorecardPage() {
     }
 
     // Build tab list
-    const invitedBetCount = sideBets.filter((b) => b.invitedIds.includes(currentUser!.uid) && b.status === 'pending').length
     const tabs = [
         { key: 'scoring', label: 'Scoring' },
         ...(!isScramble ? [{ key: 'scorecard', label: 'Card' }] : []),
         { key: 'leaderboard', label: 'Leaders' },
-        ...(!isScramble && !isSoloRound ? [{ key: 'bets', label: 'Bets', alertCount: invitedBetCount }] : []),
     ]
 
     // If stored tab is not valid for this round type, fall back to scoring
@@ -385,7 +336,9 @@ export function ScorecardPage() {
                     </div>
                 </div>
             )}
-            <TabBar tabs={tabs} active={validTab} onChange={handleTabChange} />
+            <div className="sticky -top-4 z-30 bg-white ios:bg-black">
+                <TabBar tabs={tabs} active={validTab} onChange={handleTabChange} />
+            </div>
 
             <div className="flex flex-col gap-4 pt-4">
                 {/* Live Scoring tab */}
@@ -415,9 +368,6 @@ export function ScorecardPage() {
                                 onSelect={handleScoreSelect}
                                 strokes={isNetRound && myScore && !isScramble ? myStrokes : 0}
                                 navigation={nav}
-                                hammerBar={hammerBet && hammerMySide
-                                    ? <HammerBetBar bet={hammerBet} currentHole={currentHole} uid={uid} mySide={hammerMySide} />
-                                    : undefined}
                                 golferName={myScore?.golferName}
                                 courseHandicap={isScramble ? undefined : myScore?.courseHandicap}
                                 vsPar={myVsPar}
@@ -454,7 +404,7 @@ export function ScorecardPage() {
                             )
                         })()}
                         {!isSoloRound && (
-                            <RoundChat roundId={roundId!} uid={currentUser!.uid} displayName={chatDisplayName} className="flex-1" />
+                            <RoundChat roundId={roundId!} uid={currentUser!.uid} displayName={chatDisplayName} className="flex-1" chatClearedAt={round.chatClearedAt} />
                         )}
                     </div>
                 )}
@@ -496,11 +446,6 @@ export function ScorecardPage() {
                             <GroupScoreSummary scores={allRoundScores} holes={tee.holes} isNet={isNetRound} roundId={roundId!} groupId={groupId!} />
                         )}
                     </>
-                )}
-
-                {/* Side Bets tab */}
-                {validTab === 'bets' && !isScramble && !isSoloRound && (
-                    <ActiveBetsPanel roundId={roundId!} uid={currentUser!.uid} groupId={groupId!} />
                 )}
             </div>
         </div>

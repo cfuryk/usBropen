@@ -39,11 +39,12 @@ export function AdminUsersPage() {
         <div className="flex items-center justify-center pt-8"><Spinner /></div>
       ) : (
         <>
+          <Button rounded onClick={() => navigate('/admin')}>Back</Button>
           {users.map((user) => {
             const isSelf = user.uid === currentUser?.uid
             const usbId = user.uid ? `USBO-${user.uid.slice(-6).toUpperCase()}` : '—'
             return (
-              <Card
+              <Card outline
                 key={user.uid ?? user.email}
               >
                 <p className="font-bold text-base">

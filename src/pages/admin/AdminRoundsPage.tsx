@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { roundService } from '@/services/roundService'
 import { RoundCard } from '@/components/round/RoundCard'
-import { Card, Button, Spinner } from '@/components/ui'
+import { Card, Spinner } from '@/components/ui'
 import type { Round } from '@/types'
+import { Button } from 'konsta/react';
 
 const COMPLETED_PAGE_SIZE = 20
 
@@ -31,11 +32,7 @@ export function AdminRoundsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-brand">Admin Rounds</h2>
-        <Button variant="primary" size="sm" onClick={() => navigate('/admin')}>Back</Button>
-      </div>
-
+      <Button rounded onClick={() => navigate('/admin')}>Back</Button>
       {seededRounds.length > 0 && (
         <div className="flex flex-col gap-2">
           <button

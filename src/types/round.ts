@@ -101,6 +101,7 @@ export interface Round {
   teams?: Team | null
   createdAt: Timestamp
   updatedAt: Timestamp
+  chatClearedAt?: Timestamp
 }
 
 export interface RoundFormData {

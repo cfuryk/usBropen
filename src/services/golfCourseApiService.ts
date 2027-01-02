@@ -31,6 +31,7 @@ export const golfCourseApiService = {
       `${BASE_URL}/search?search_query=${encodeURIComponent(query)}`,
       { headers: { Authorization: API_KEY } },
     )
+    if (res.status === 429) throw new Error('Rate limit reached — wait a few seconds and try again.')
     if (!res.ok) throw new Error(`API error: ${res.status}`)
     const data = await res.json()
     return (data.courses ?? []) as ApiCourse[]

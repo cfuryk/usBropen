@@ -6,6 +6,7 @@ import {
   getDoc,
   getDocs,
   deleteDoc,
+  deleteField,
   query,
   where,
   orderBy,
@@ -302,5 +303,29 @@ export const roundService = {
         }
       }
     }
+  },
+
+  async resetRound(roundId: string): Promise<void> {
+    // Delete all score docs and reset all groups to pending
+    const groupsSnap = await getDocs(collection(db, 'rounds', roundId, 'groups'))
+    await Promise.all(
+      groupsSnap.docs.map(async (groupDoc) => {
+        const scoresSnap = await getDocs(
+          collection(db, 'rounds', roundId, 'groups', groupDoc.id, 'scores')
+        )
+        await Promise.all(scoresSnap.docs.map((d) => deleteDoc(d.ref)))
+        await updateDoc(groupDoc.ref, {
+          status: 'pending',
+          scorecardLockedBy: deleteField(),
+          updatedAt: serverTimestamp(),
+        })
+      })
+    )
+    // Reset round to pending and mark chat as cleared
+    await updateDoc(doc(db, 'rounds', roundId), {
+      status: 'pending',
+      chatClearedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
   },
 }

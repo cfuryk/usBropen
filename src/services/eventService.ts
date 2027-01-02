@@ -12,6 +12,7 @@ import {
   Timestamp,
   arrayUnion,
   arrayRemove,
+  deleteField,
 } from 'firebase/firestore'
 import { db } from '@/config/firebase'
 import type { GolfEvent, EventFormData, EventStatus } from '@/types'
@@ -217,6 +218,20 @@ export const eventService = {
   async lockBestInShow(eventId: string): Promise<void> {
     await updateDoc(doc(db, 'events', eventId), {
       bestInShowLocked: true,
+      updatedAt: serverTimestamp(),
+    })
+  },
+
+  async unlockBestInShow(eventId: string): Promise<void> {
+    await updateDoc(doc(db, 'events', eventId), {
+      bestInShowLocked: false,
+      updatedAt: serverTimestamp(),
+    })
+  },
+
+  async clearBestInShowVotes(eventId: string): Promise<void> {
+    await updateDoc(doc(db, 'events', eventId), {
+      bestInShowVotes: deleteField(),
       updatedAt: serverTimestamp(),
     })
   },

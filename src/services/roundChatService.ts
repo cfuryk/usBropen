@@ -5,6 +5,8 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  getDocs,
+  deleteDoc,
 } from 'firebase/firestore'
 import { db } from '@/config/firebase'
 import type { RoundMessage, AlertType } from '@/types'
@@ -31,5 +33,10 @@ export const roundChatService = {
     if (isAlert) payload.isAlert = true
     if (alertType) payload.alertType = alertType
     await addDoc(messagesPath(roundId), payload)
+  },
+
+  async clearMessages(roundId: string): Promise<void> {
+    const snap = await getDocs(messagesPath(roundId))
+    await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)))
   },
 }

@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react'
 import { useAuth } from "@/hooks/useAuth";
 import { USBROPEN_EVENT_ID } from "@/config/usbropen";
 import { Button, Card } from 'konsta/react';
@@ -5,10 +6,49 @@ import { useNavigate } from 'react-router-dom'
 import { Spinner, Chip } from "@/components/ui";
 import { USBropenCard } from "@/components/ui/Card";
 import { colorMainWhite } from "@/components/layout/css";
+import { collection, query, where, getDocs, onSnapshot } from 'firebase/firestore'
+import { db } from '@/config/firebase'
+import type { Round } from '@/types'
+
+function useActiveRound(uid: string | null): { round: Round; groupId: string } | null {
+  const [result, setResult] = useState<{ round: Round; groupId: string } | null>(null)
+
+  useEffect(() => {
+    if (!uid) { setResult(null); return }
+
+    const q = query(
+      collection(db, 'rounds'),
+      where('memberIds', 'array-contains', uid),
+      where('status', '==', 'active'),
+    )
+
+    const unsub = onSnapshot(q, async (roundSnap) => {
+      if (roundSnap.empty) { setResult(null); return }
+
+      const rounds = roundSnap.docs
+        .map(d => ({ roundId: d.id, ...d.data() }) as Round)
+        .sort((a, b) => b.date.seconds - a.date.seconds)
+      const round = rounds[0]
+
+      const groupSnap = await getDocs(query(
+        collection(db, 'rounds', round.roundId, 'groups'),
+        where('golferIds', 'array-contains', uid),
+      ))
+      if (groupSnap.empty) { setResult(null); return }
+
+      setResult({ round, groupId: groupSnap.docs[0].id })
+    })
+
+    return unsub
+  }, [uid])
+
+  return result
+}
 
 export function TeeSheetPage() {
   const navigate = useNavigate();
-  const { loading: authLoading } = useAuth();
+  const { loading: authLoading, currentUser } = useAuth();
+  const activeRound = useActiveRound(currentUser?.uid ?? null)
 
   if (authLoading) {
     return (
@@ -43,6 +83,25 @@ export function TeeSheetPage() {
           className="h-36 w-auto object-contain"
         />
       </Card>
+
+      {/* ROUND IN PROGRESS */}
+      {activeRound && (
+        <Card outline
+          >
+            <p className="font-bold truncate">{activeRound.round.courseName}</p>
+            <p style={{marginBottom:"10px"}}>
+              {activeRound.round.date.toDate().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+            </p>
+                          <Button
+                small
+                rounded
+                onClick={() => navigate(`/rounds/${activeRound.round.roundId}/groups/${activeRound.groupId}/scorecard`)}
+              >
+                Continue
+              </Button>
+        </Card>
+      )}
+
       {/* AD-HOC ROUND AND SCORES */}
       {/*<Card
         outline

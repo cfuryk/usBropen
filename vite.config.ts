@@ -74,7 +74,7 @@ export default defineConfig({
     server: {
         port: 5173,
         watch: {
-            ignored: ['**/public/images/events/**'],
+            ignored: ['**/public/images/events/**/*.psd', '**/public/images/events/**/*.pdnSave', '**/public/images/events/**/*.pdn'],
         },
     },
 })

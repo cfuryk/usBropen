@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { MatchFormValues } from '@/schemas/roundSchemas'
 import { TeamFormat } from '@/types/round'
-import { Button, Card } from '@/components/ui'
+import { List, ListInput, ListItem, Button } from 'konsta/react'
+import { CheckCircleIcon } from '@heroicons/react/24/solid'
+import { colorMainBlue } from '@/components/layout/css'
+import { SectionLabel } from '@/components/ui'
 
 interface RoundMember {
   uid: string
@@ -9,11 +12,10 @@ interface RoundMember {
   handicap: number | null
 }
 
-// A slot in a foursome belongs to either team A or team B
 interface SlotRef {
   foursomeIndex: number
   team: 'A' | 'B'
-  slotIndex: number   // index within that team's array
+  slotIndex: number
 }
 
 interface Props {
@@ -73,10 +75,6 @@ export function evaluateTeamFairness(
   return rating
 }
 
-/**
- * Auto-builds the fairest two teams using snake-draft + swap-optimize,
- * then distributes them into foursomes of up to 4 (2A + 2B).
- */
 export function buildFairTeams(
   members: RoundMember[],
 ): { teamA: string[]; teamB: string[]; foursomes: { teamA: string[]; teamB: string[] }[] } {
@@ -109,7 +107,6 @@ export function buildFairTeams(
     }
   }
 
-  // Distribute into foursomes of 2A + 2B, last group can be partial
   const foursomes: { teamA: string[]; teamB: string[] }[] = []
   const maxLen = Math.max(teamA.length, teamB.length)
   for (let i = 0; i < maxLen; i += 2) {
@@ -134,7 +131,7 @@ const FAIRNESS_STYLES: Record<FairnessRating, string> = {
   Great: 'bg-green-500 text-white',
   Good:  'bg-blue-400 text-white',
   Fair:  'bg-yellow-400 text-black',
-  Poor:  'bg-danger text-white',
+  Poor:  'bg-red-500 text-white',
 }
 
 const MATCH_TYPES_BY_FORMAT: Record<TeamFormat, { value: string; label: string }[]> = {
@@ -170,13 +167,30 @@ function defaultMatch(): MatchFormValues {
   return { teamFormat: 'INDIVIDUAL', scoring: 'GROSS', matchType: 'STROKE', teamA: [], teamB: [], foursomes: [] }
 }
 
-function toggleClass(active: boolean) {
-  return active
-    ? 'bg-brand text-white border-brand'
-    : 'text-brand border-card-border hover:bg-btn-secondary'
+function SegToggle({ options, active, onSelect }: {
+  options: { value: string; label: string }[]
+  active: string
+  onSelect: (v: string) => void
+}) {
+  return (
+    <div className="flex rounded-lg overflow-hidden border border-white/15">
+      {options.map((opt) => (
+        <button
+          key={opt.value}
+          type="button"
+          onClick={() => onSelect(opt.value)}
+          className={`px-3 py-1 text-xs font-semibold transition-colors ${
+            opt.value === active
+              ? 'bg-blue-600 text-white'
+              : 'bg-white/10 text-white/60 hover:bg-white/20'
+          }`}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  )
 }
-
-const inactiveStyle = { backgroundColor: '#D7DCE0' }
 
 // ---------------------------------------------------------------------------
 // Component
@@ -188,10 +202,11 @@ export function MatchForm({ value, onChange, roundMembers = [] }: Props) {
 
   if (value === null) {
     return (
-      <Button type="button" variant="secondary" size="sm" className="w-full"
-        onClick={() => onChange(defaultMatch())}>
-        + Add Match to Round
-      </Button>
+      <div className="px-4">
+        <Button outline rounded onClick={() => onChange(defaultMatch())}>
+          + Add Match to Round
+        </Button>
+      </div>
     )
   }
 
@@ -215,12 +230,6 @@ export function MatchForm({ value, onChange, roundMembers = [] }: Props) {
     setSelectedSlot(null); setSelectedUnassignedUid(null)
   }
 
-  // ---------------------------------------------------------------------------
-  // Click-swap interaction
-  // A click on an unassigned player or a filled slot selects it.
-  // A second click on a different target performs the swap.
-  // ---------------------------------------------------------------------------
-
   const foursomes = value.foursomes ?? []
 
   function getUidAtSlot(slot: SlotRef): string | null {
@@ -230,11 +239,7 @@ export function MatchForm({ value, onChange, roundMembers = [] }: Props) {
     return arr[slot.slotIndex] ?? null
   }
 
-  function setUidAtSlot(
-    fsList: typeof foursomes,
-    slot: SlotRef,
-    uid: string | null,
-  ): typeof foursomes {
+  function setUidAtSlot(fsList: typeof foursomes, slot: SlotRef, uid: string | null): typeof foursomes {
     return fsList.map((fs, fi) => {
       if (fi !== slot.foursomeIndex) return fs
       const arr = slot.team === 'A' ? [...fs.teamA] : [...fs.teamB]
@@ -248,50 +253,36 @@ export function MatchForm({ value, onChange, roundMembers = [] }: Props) {
     const uid = getUidAtSlot(slot)
 
     if (selectedSlot === null && selectedUnassignedUid === null) {
-      // Nothing selected yet — select this slot
-      setSelectedSlot(slot)
-      setSelectedUnassignedUid(null)
-      return
+      setSelectedSlot(slot); setSelectedUnassignedUid(null); return
     }
 
     if (selectedUnassignedUid !== null) {
-      // Unassigned player → drop into this slot
       if (uid === null) {
-        // Empty slot: just place the unassigned player here
         const updated = setUidAtSlot(foursomes, slot, selectedUnassignedUid)
         const allA = updated.flatMap((fs) => fs.teamA)
         const allB = updated.flatMap((fs) => fs.teamB)
         onChange({ ...value!, foursomes: updated, teamA: allA, teamB: allB })
       } else {
-        // Filled slot: swap — move slot occupant to unassigned (remove from foursomes), place unassigned player in slot
         let updated = setUidAtSlot(foursomes, slot, selectedUnassignedUid)
-        // uid now becomes unassigned — it's already not in foursomes after the replace, nothing more to do
-        void uid // uid is now effectively unassigned
+        void uid
         const allA = updated.flatMap((fs) => fs.teamA)
         const allB = updated.flatMap((fs) => fs.teamB)
         onChange({ ...value!, foursomes: updated, teamA: allA, teamB: allB })
       }
-      setSelectedUnassignedUid(null); setSelectedSlot(null)
-      return
+      setSelectedUnassignedUid(null); setSelectedSlot(null); return
     }
 
     if (selectedSlot !== null) {
-      // Slot-to-slot swap
       const isSameSlot = selectedSlot.foursomeIndex === slot.foursomeIndex &&
         selectedSlot.team === slot.team && selectedSlot.slotIndex === slot.slotIndex
       if (isSameSlot) { setSelectedSlot(null); return }
 
       const uidA = getUidAtSlot(selectedSlot)
       const uidB = uid
-
       let updated = [...foursomes]
       updated = setUidAtSlot(updated, selectedSlot, uidB)
       updated = setUidAtSlot(updated, slot, uidA)
-      // Remove any nulls left in arrays
-      updated = updated.map((fs) => ({
-        teamA: fs.teamA.filter(Boolean),
-        teamB: fs.teamB.filter(Boolean),
-      }))
+      updated = updated.map((fs) => ({ teamA: fs.teamA.filter(Boolean), teamB: fs.teamB.filter(Boolean) }))
       const allA = updated.flatMap((fs) => fs.teamA)
       const allB = updated.flatMap((fs) => fs.teamB)
       onChange({ ...value!, foursomes: updated, teamA: allA, teamB: allB })
@@ -303,147 +294,139 @@ export function MatchForm({ value, onChange, roundMembers = [] }: Props) {
     if (selectedUnassignedUid === uid) { setSelectedUnassignedUid(null); return }
 
     if (selectedSlot !== null) {
-      // Swap: move slot occupant out (unassigned), place uid in slot
       const occupant = getUidAtSlot(selectedSlot)
       let updated = setUidAtSlot(foursomes, selectedSlot, uid)
-      // Remove occupant's uid if it was placed (occupant becomes unassigned automatically since not in foursomes)
       void occupant
-      updated = updated.map((fs) => ({
-        teamA: fs.teamA.filter(Boolean),
-        teamB: fs.teamB.filter(Boolean),
-      }))
+      updated = updated.map((fs) => ({ teamA: fs.teamA.filter(Boolean), teamB: fs.teamB.filter(Boolean) }))
       const allA = updated.flatMap((fs) => fs.teamA)
       const allB = updated.flatMap((fs) => fs.teamB)
       onChange({ ...value!, foursomes: updated, teamA: allA, teamB: allB })
-      setSelectedSlot(null); setSelectedUnassignedUid(null)
-      return
+      setSelectedSlot(null); setSelectedUnassignedUid(null); return
     }
 
-    setSelectedUnassignedUid(uid)
-    setSelectedSlot(null)
+    setSelectedUnassignedUid(uid); setSelectedSlot(null)
   }
 
   const isTeams = value.teamFormat !== 'INDIVIDUAL'
   const matchTypeOptions = MATCH_TYPES_BY_FORMAT[value.teamFormat]
-
-  // All uids placed in foursomes
   const placedUids = new Set(foursomes.flatMap((fs) => [...fs.teamA, ...fs.teamB]))
-  // Unassigned = members with a team assignment (A or B) but not yet in a foursome
   const teamAUids = new Set(value.teamA ?? [])
   const teamBUids = new Set(value.teamB ?? [])
   const unassigned = roundMembers.filter(
     (m) => (teamAUids.has(m.uid) || teamBUids.has(m.uid)) && !placedUids.has(m.uid),
   )
-
-  // Fairness — across all assigned team members
   const assignedA = roundMembers.filter((m) => teamAUids.has(m.uid))
   const assignedB = roundMembers.filter((m) => teamBUids.has(m.uid))
   const fairness = assignedA.length > 0 && assignedB.length > 0
-    ? evaluateTeamFairness(assignedA, assignedB)
-    : null
-
+    ? evaluateTeamFairness(assignedA, assignedB) : null
 
   return (
-    <Card className="p-4 flex flex-col gap-4 border-brand/30">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-brand">Match</h3>
-        <button type="button" onClick={() => onChange(null)}
-          className="text-xs bg-danger text-white px-2 py-1 rounded-lg font-medium hover:bg-danger-hover transition-colors">
+    <div className="flex flex-col">
+
+      {/* Header */}
+      <div className="flex items-center justify-between px-4">
+      <Button small outline rounded onClick={() => onChange(null)}>
           Remove Match
-        </button>
+        </Button>
       </div>
 
-      {/* Teams — Yes / No */}
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium text-brand">Teams</span>
-        <div className="flex gap-2">
-          {(['No', 'Yes'] as const).map((label) => {
-            const wantsTeams = label === 'Yes'
-            const active = isTeams === wantsTeams
-            return (
-              <button key={label} type="button"
-                onClick={() => handleTeamFormatChange(wantsTeams ? 'H2H_2V2' : 'INDIVIDUAL')}
-                style={active ? undefined : inactiveStyle}
-                className={`flex-1 py-2 rounded-lg text-sm font-medium border transition-colors ${toggleClass(active)}`}>
-                {label}
-              </button>
-            )
-          })}
-        </div>
-      </div>
+      {/* Teams + Scoring toggles */}
+      <List insetIos strongIos outline>
+        <ListItem
+          title={<span className="text-sm">Teams</span>}
+          after={
+            <SegToggle
+              options={[{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }]}
+              active={isTeams ? 'yes' : 'no'}
+              onSelect={(v) => handleTeamFormatChange(v === 'yes' ? 'H2H_2V2' : 'INDIVIDUAL')}
+            />
+          }
+        />
+        <ListItem
+          title={<span className="text-sm">Scoring</span>}
+          after={
+            <SegToggle
+              options={[{ value: 'GROSS', label: 'Gross' }, { value: 'NET', label: 'Net' }]}
+              active={value.scoring}
+              onSelect={(v) => handleScoringChange(v as 'GROSS' | 'NET')}
+            />
+          }
+        />
+      </List>
 
-      {/* Team Format */}
-      {isTeams && (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-brand">Team Format</span>
-          <div className="flex flex-col gap-1.5">
-            {TEAM_FORMAT_OPTIONS.map((opt) => {
-              const active = value.teamFormat === opt.value
-              return (
-                <button key={opt.value} type="button"
-                  onClick={() => handleTeamFormatChange(opt.value)}
-                  style={active ? undefined : inactiveStyle}
-                  className={`py-2 px-3 rounded-lg text-sm font-medium border text-left transition-colors ${toggleClass(active)}`}>
-                  <span>{opt.label}</span>
-                  {!active && <span className="block text-xs font-normal text-muted mt-0.5">{opt.description}</span>}
-                </button>
-              )
-            })}
-          </div>
-        </div>
+      {/* Handicap % — NET only */}
+      {value.scoring === 'NET' && (
+        <List insetIos strongIos outline>
+          <ListInput
+            outline
+            label="Handicap Percent"
+            type="number"
+            min="0"
+            max="100"
+            step="1"
+            value={(value.handicapPercent ?? 80).toString()}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+              set('handicapPercent', Number(e.target.value))
+            }
+            info="Portion of handicap applied to net scores."
+          />
+        </List>
       )}
 
-      {/* Scoring */}
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium text-brand">Scoring</span>
-        <div className="flex gap-2">
-          {(['GROSS', 'NET'] as const).map((s) => (
-            <button key={s} type="button" onClick={() => handleScoringChange(s)}
-              style={value.scoring === s ? undefined : inactiveStyle}
-              className={`flex-1 py-2 rounded-lg text-sm font-medium border transition-colors ${toggleClass(value.scoring === s)}`}>
-              {s === 'GROSS' ? 'Gross' : 'Net'}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Handicap Percent */}
-      {value.scoring === 'NET' && (
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-brand">Handicap Percent</label>
-          <div className="flex items-center gap-2">
-            <input type="number" min="0" max="100" step="1"
-              value={value.handicapPercent ?? 80}
-              onChange={(e) => set('handicapPercent', Number(e.target.value))}
-              className="w-24 bg-white border border-card-border rounded-lg px-3 py-2 text-sm text-brand focus:outline-none focus:ring-2 focus:ring-brand" />
-            <span className="text-sm text-muted">%</span>
-          </div>
-          <p className="text-xs text-muted">Portion of handicap applied to net scores.</p>
-        </div>
+      {/* Team Format — teams only */}
+      {isTeams && (
+        <>
+          <SectionLabel>Team Format</SectionLabel>
+          <List insetIos strongIos outline>
+            {TEAM_FORMAT_OPTIONS.map((opt) => (
+              <ListItem
+                key={opt.value}
+                title={<span className="text-sm">{opt.label}</span>}
+                subtitle={
+                  value.teamFormat !== opt.value
+                    ? <span className="text-xs opacity-50">{opt.description}</span>
+                    : undefined
+                }
+                link
+                chevron={false}
+                onClick={() => handleTeamFormatChange(opt.value)}
+                after={
+                  value.teamFormat === opt.value
+                    ? <CheckCircleIcon className="w-5 h-5 shrink-0" style={{ color: colorMainBlue }} />
+                    : undefined
+                }
+              />
+            ))}
+          </List>
+        </>
       )}
 
       {/* Match Type */}
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium text-brand">Match Type</span>
-        <div className="flex flex-col gap-1.5">
-          {matchTypeOptions.map((opt) => (
-            <button key={opt.value} type="button"
-              onClick={() => set('matchType', opt.value as MatchFormValues['matchType'])}
-              style={value.matchType === opt.value ? undefined : inactiveStyle}
-              className={`py-2 px-3 rounded-lg text-sm font-medium border text-left transition-colors ${toggleClass(value.matchType === opt.value)}`}>
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <SectionLabel>Match Type</SectionLabel>
+      <List insetIos strongIos outline>
+        {matchTypeOptions.map((opt) => (
+          <ListItem
+            key={opt.value}
+            title={<span className="text-sm">{opt.label}</span>}
+            link
+            chevron={false}
+            onClick={() => set('matchType', opt.value as MatchFormValues['matchType'])}
+            after={
+              value.matchType === opt.value
+                ? <CheckCircleIcon className="w-5 h-5 shrink-0" style={{ color: colorMainBlue }} />
+                : undefined
+            }
+          />
+        ))}
+      </List>
 
-      {/* Team Builder */}
+      {/* Team Builder — teams only */}
       {isTeams && (
-        <div className="flex flex-col gap-2">
-          {/* Header */}
+        <div className="flex flex-col gap-2 px-4">
+          {/* Header row */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-brand">Team Builder</span>
+              <p className="text-xs font-bold uppercase tracking-widest opacity-40">Team Builder</p>
               {fairness && (
                 <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${FAIRNESS_STYLES[fairness]}`}>
                   {fairness}
@@ -451,14 +434,15 @@ export function MatchForm({ value, onChange, roundMembers = [] }: Props) {
               )}
             </div>
             {roundMembers.length > 0 && (
-              <button type="button" onClick={handleAutoBuild}
-                className="text-xs bg-danger text-white px-2 py-1 rounded-lg font-medium hover:bg-danger-hover transition-colors shrink-0">
+              <Button small outline rounded onClick={handleAutoBuild}>
                 Generate Fairest Teams
-              </button>
+              </Button>
             )}
           </div>
 
-          <p className="text-xs font-semibold text-center" style={{ color: '#C4B47A' }}>Tap players to swap</p>
+          <p className="text-xs font-semibold text-center" style={{ color: '#C4B47A' }}>
+            Tap players to swap
+          </p>
 
           {/* Overall team averages */}
           {(assignedA.length > 0 || assignedB.length > 0) && (() => {
@@ -471,11 +455,13 @@ export function MatchForm({ value, onChange, roundMembers = [] }: Props) {
                 {(['A', 'B'] as const).map((team) => {
                   const members = team === 'A' ? assignedA : assignedB
                   return (
-                    <div key={team} className={`rounded-lg px-3 py-1.5 text-xs flex items-center justify-between ${team === 'A' ? 'bg-brand/15 border border-brand/30' : 'bg-danger/15 border border-danger/30'}`}>
-                      <span className={`font-semibold ${team === 'A' ? 'text-brand' : 'text-danger'}`}>
+                    <div key={team} className={`rounded-lg px-3 py-1.5 text-xs flex items-center justify-between ${team === 'A' ? 'bg-blue-500/15 border border-blue-500/30' : 'bg-red-500/15 border border-red-500/30'}`}>
+                      <span className={`font-semibold ${team === 'A' ? 'text-blue-400' : 'text-red-400'}`}>
                         Team {team}
                       </span>
-                      <span className={team === 'A' ? 'text-brand' : 'text-danger'}>AVG GHIN {avg(members)}</span>
+                      <span className={team === 'A' ? 'text-blue-400' : 'text-red-400'}>
+                        AVG GHIN {avg(members)}
+                      </span>
                     </div>
                   )
                 })}
@@ -483,6 +469,7 @@ export function MatchForm({ value, onChange, roundMembers = [] }: Props) {
             )
           })()}
 
+          {/* Foursome cards */}
           <div className="bg-[#3A6280] rounded-lg p-3 flex flex-col gap-3">
             {roundMembers.length === 0 ? (
               <p className="text-xs text-white/70 italic">
@@ -490,7 +477,6 @@ export function MatchForm({ value, onChange, roundMembers = [] }: Props) {
               </p>
             ) : (
               <>
-                {/* Foursome cards */}
                 {foursomes.map((fs, fi) => (
                   <div key={fi} className="bg-white/10 rounded-lg p-2 flex flex-col gap-1.5">
                     <span className="text-xs font-semibold text-white/70 uppercase tracking-wide">
@@ -505,8 +491,7 @@ export function MatchForm({ value, onChange, roundMembers = [] }: Props) {
                           .filter((m): m is RoundMember => m != null)
                         const hcps = groupMembers.map((m) => m.handicap).filter((h): h is number => h != null)
                         const avg = hcps.length > 0
-                          ? (hcps.reduce((s, h) => s + h, 0) / hcps.length).toFixed(1)
-                          : null
+                          ? (hcps.reduce((s, h) => s + h, 0) / hcps.length).toFixed(1) : null
                         return (
                           <div key={team} className="flex flex-col gap-1">
                             <div className="flex items-center justify-between">
@@ -522,25 +507,17 @@ export function MatchForm({ value, onChange, roundMembers = [] }: Props) {
                               const isSelected = selectedSlot?.foursomeIndex === fi &&
                                 selectedSlot?.team === team && selectedSlot?.slotIndex === si
                               return (
-                                <button
-                                  key={si}
-                                  type="button"
+                                <button key={si} type="button"
                                   onClick={() => handleSlotClick({ foursomeIndex: fi, team, slotIndex: si })}
-                                  style={
-                                    isSelected
-                                      ? { backgroundColor: '#C4B47A', color: '#1a1a1a' }
-                                      : undefined
-                                  }
+                                  style={isSelected ? { backgroundColor: '#C4B47A', color: '#1a1a1a' } : undefined}
                                   className={`w-full text-left rounded px-2 py-1 text-xs transition-colors border ${
-                                    isSelected
-                                      ? 'border-transparent'
-                                      : member
-                                        ? team === 'A'
-                                          ? 'bg-brand/20 text-white border-brand/30 hover:bg-brand/30'
-                                          : 'bg-danger/20 text-white border-danger/30 hover:bg-danger/30'
-                                        : 'bg-white/5 text-white/30 border-white/10 hover:bg-white/10'
-                                  }`}
-                                >
+                                    isSelected ? 'border-transparent' :
+                                    member
+                                      ? team === 'A'
+                                        ? 'bg-blue-500/20 text-white border-blue-500/30 hover:bg-blue-500/30'
+                                        : 'bg-red-500/20 text-white border-red-500/30 hover:bg-red-500/30'
+                                      : 'bg-white/5 text-white/30 border-white/10 hover:bg-white/10'
+                                  }`}>
                                   {member ? (
                                     <>
                                       <div className="font-medium">{member.displayName}</div>
@@ -564,9 +541,7 @@ export function MatchForm({ value, onChange, roundMembers = [] }: Props) {
                 {/* Unassigned players */}
                 {unassigned.length > 0 && (
                   <div className="flex flex-col gap-1.5">
-                    <span className="text-xs font-semibold text-white/70 uppercase tracking-wide">
-                      Unassigned
-                    </span>
+                    <span className="text-xs font-semibold text-white/70 uppercase tracking-wide">Unassigned</span>
                     <div className="grid grid-cols-2 gap-2">
                       {unassigned.map((m) => {
                         const isSelected = selectedUnassignedUid === m.uid
@@ -574,14 +549,13 @@ export function MatchForm({ value, onChange, roundMembers = [] }: Props) {
                         return (
                           <button key={m.uid} type="button"
                             onClick={() => handleUnassignedClick(m.uid)}
+                            style={isSelected ? { backgroundColor: '#C4B47A', color: '#1a1a1a' } : undefined}
                             className={`text-left rounded-lg px-2 py-1.5 text-xs border transition-colors ${
-                              isSelected
-                                ? 'border-transparent'
-                                : isTeamA
-                                  ? 'bg-brand/20 text-white border-brand/30 hover:bg-brand/30'
-                                  : 'bg-danger/20 text-white border-danger/30 hover:bg-danger/30'
-                            }`}
-                            style={isSelected ? { backgroundColor: '#C4B47A', color: '#1a1a1a' } : undefined}>
+                              isSelected ? 'border-transparent' :
+                              isTeamA
+                                ? 'bg-blue-500/20 text-white border-blue-500/30 hover:bg-blue-500/30'
+                                : 'bg-red-500/20 text-white border-red-500/30 hover:bg-red-500/30'
+                            }`}>
                             <div className="font-medium">{m.displayName}</div>
                             <div className={isSelected ? '' : 'text-white/60'}>
                               {m.handicap != null ? `HCP ${m.handicap}` : 'No HCP'}
@@ -593,42 +567,32 @@ export function MatchForm({ value, onChange, roundMembers = [] }: Props) {
                   </div>
                 )}
 
-                {/* Players with no team assigned yet */}
+                {/* No team assigned */}
                 {(() => {
-                  const noTeam = roundMembers.filter(
-                    (m) => !teamAUids.has(m.uid) && !teamBUids.has(m.uid),
-                  )
+                  const noTeam = roundMembers.filter((m) => !teamAUids.has(m.uid) && !teamBUids.has(m.uid))
                   if (noTeam.length === 0) return null
                   return (
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-xs font-semibold text-white/70 uppercase tracking-wide">
-                        No Team Assigned
-                      </span>
+                      <span className="text-xs font-semibold text-white/70 uppercase tracking-wide">No Team Assigned</span>
                       <div className="grid grid-cols-2 gap-2">
                         {noTeam.map((m) => (
                           <div key={m.uid}
-                            className="flex items-center justify-between bg-btn-secondary rounded-lg px-2 py-1.5 text-xs text-brand">
+                            className="flex items-center justify-between bg-white/10 rounded-lg px-2 py-1.5 text-xs text-white">
                             <div>
                               <div>{m.displayName}</div>
-                              <div className="text-muted">
-                                {m.handicap != null ? `HCP ${m.handicap}` : 'No HCP'}
-                              </div>
+                              <div className="text-white/50">{m.handicap != null ? `HCP ${m.handicap}` : 'No HCP'}</div>
                             </div>
                             <div className="flex items-center gap-1 ml-1 shrink-0">
                               <button type="button"
-                                onClick={() => {
-                                  const newA = [...(value.teamA ?? []), m.uid]
-                                  onChange({ ...value!, teamA: newA })
-                                }}
-                                className="bg-brand text-white text-xs font-semibold px-2 py-0.5 rounded hover:bg-brand-hover transition-colors"
-                                title="Add to Team A">A</button>
+                                onClick={() => onChange({ ...value!, teamA: [...(value.teamA ?? []), m.uid] })}
+                                className="bg-blue-600 text-white text-xs font-semibold px-2 py-0.5 rounded hover:bg-blue-700 transition-colors"
+                                title="Add to Team A">A
+                              </button>
                               <button type="button"
-                                onClick={() => {
-                                  const newB = [...(value.teamB ?? []), m.uid]
-                                  onChange({ ...value!, teamB: newB })
-                                }}
-                                className="bg-danger text-white text-xs font-semibold px-2 py-0.5 rounded hover:bg-danger-hover transition-colors"
-                                title="Add to Team B">B</button>
+                                onClick={() => onChange({ ...value!, teamB: [...(value.teamB ?? []), m.uid] })}
+                                className="bg-red-600 text-white text-xs font-semibold px-2 py-0.5 rounded hover:bg-red-700 transition-colors"
+                                title="Add to Team B">B
+                              </button>
                             </div>
                           </div>
                         ))}
@@ -641,6 +605,6 @@ export function MatchForm({ value, onChange, roundMembers = [] }: Props) {
           </div>
         </div>
       )}
-    </Card>
+    </div>
   )
 }

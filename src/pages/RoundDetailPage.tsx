@@ -4,7 +4,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { userService } from "@/services/userService";
 import { useRound } from "@/hooks/useRound";
 import { useGroups } from "@/hooks/useGroup";
-import { useSideBets } from "@/hooks/useSideBets";
 import { groupService } from "@/services/groupService";
 import { roundService } from "@/services/roundService";
 import { scoreService } from "@/services/scoreService";
@@ -13,9 +12,9 @@ import { courseService } from "@/services/courseService";
 import { eventService } from "@/services/eventService";
 import { GroupCard } from "@/components/round/GroupCard";
 import { EventRoundCard } from "@/components/round/RoundCard";
-import { Spinner, Alert } from "@/components/ui";
-import { Button, Dialog, DialogButton } from "konsta/react";
-import { colorMainRed } from "@/components/layout/css";
+import { Spinner, Alert, SectionLabel, Chip } from "@/components/ui";
+import { Button, Dialog, DialogButton, List, ListItem } from "konsta/react";
+import { colorMainRed, colorMainBlue } from "@/components/layout/css";
 import { matchPlayPoints, twoTeamAggregateScore } from "@/lib/scoring";
 import { calculateCourseHandicap, applyHandicapPercent } from "@/lib/handicap";
 import type { UserProfile, Score } from "@/types";
@@ -34,7 +33,13 @@ function HandicapOverridePanel({
   const [saving, setSaving] = useState(false)
 
   async function handleSave(uid: string) {
-    const parsed = parseFloat(value)
+    const str = value.trim()
+    let parsed: number
+    if (str.startsWith('+')) {
+      parsed = -Math.abs(parseFloat(str.slice(1)))
+    } else {
+      parsed = parseFloat(str)
+    }
     if (isNaN(parsed)) return
     setSaving(true)
     await roundService.setRoundHandicap(roundId, uid, parsed)
@@ -44,62 +49,68 @@ function HandicapOverridePanel({
 
   function startEdit(uid: string) {
     const current = roundHandicaps[uid] ?? memberProfiles[uid]?.teeSheetHandicap ?? 0
-    setValue(String(current))
+    setValue(formatHandicap(current))
     setEditing(uid)
   }
 
   return (
     <div>
-      <h2 className="text-sm font-semibold text-muted uppercase tracking-wide mb-3">Handicap Overrides</h2>
-      <div className="bg-card-bg border border-card-border rounded-xl divide-y divide-card-border">
+      <SectionLabel>Handicap Overrides</SectionLabel>
+      <List insetIos strongIos outline style={{marginTop: "20px", marginBottom: "20px"}}>
         {memberIds.map((uid) => {
           const profile = memberProfiles[uid]
           const displayName = profile?.displayName ?? '…'
           const teeSheetHcp = profile?.teeSheetHandicap
           const override = roundHandicaps[uid]
           const isEditing = editing === uid
+
+          const hcpSubtitle = override != null
+            ? <span className="text-xs">Override: <span className="text-blue-500 font-medium">{formatHandicap(override)}</span>{teeSheetHcp != null && <span className="ios:text-white/30"> (TS: {formatHandicap(teeSheetHcp)})</span>}</span>
+            : teeSheetHcp != null
+              ? <span className="text-xs ios:text-white/50">TeeSheet HCP: {formatHandicap(teeSheetHcp)}</span>
+              : undefined
+
           return (
-            <div key={uid} className="flex items-center justify-between px-4 py-3 gap-3">
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-brand truncate">{displayName}</p>
-                {teeSheetHcp != null && override == null && (
-                  <p className="text-xs text-muted">TeeSheet HCP: {formatHandicap(teeSheetHcp)}</p>
-                )}
-                {override != null && (
-                  <p className="text-xs text-muted">
-                    Override: <span className="text-brand font-medium">{formatHandicap(override)}</span>
-                    {teeSheetHcp != null && <span className="text-muted"> (TS: {formatHandicap(teeSheetHcp)})</span>}
-                  </p>
-                )}
-              </div>
-              {isEditing ? (
-                <div className="flex items-center gap-1 shrink-0">
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={value}
-                    onChange={(e) => setValue(e.target.value)}
-                    autoFocus
-                    className="w-16 text-sm text-brand border border-card-border rounded-lg px-2 py-1 focus:outline-none focus:border-brand"
-                  />
-                  <button onClick={() => handleSave(uid)} disabled={saving} className="text-xs font-semibold text-green-600 disabled:opacity-50">
-                    {saving ? '…' : 'Save'}
+            <ListItem
+              key={uid}
+              title={<span className="text-sm">{displayName}</span>}
+              subtitle={hcpSubtitle}
+              after={
+                isEditing ? (
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      placeholder="+0.3 or 5.4"
+                      value={value}
+                      onChange={(e) => setValue(e.target.value)}
+                      autoFocus
+                      className="w-20 text-sm text-right ios:text-white bg-transparent border-b ios:border-white/30 pb-0.5 focus:outline-none"
+                    />
+                    <button type="button" onClick={() => handleSave(uid)} disabled={saving}
+                      className="text-xs font-semibold text-blue-500 disabled:opacity-50">
+                      {saving ? '…' : 'Save'}
+                    </button>
+                    <button type="button" onClick={() => setEditing(null)} className="text-xs ios:text-white/40">✕</button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => startEdit(uid)} className="ios:text-white/30 hover:ios:text-white/60 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                    </svg>
                   </button>
-                  <button onClick={() => setEditing(null)} className="text-xs text-muted">✕</button>
-                </div>
-              ) : (
-                <button onClick={() => startEdit(uid)} className="text-xs text-brand/50 hover:text-brand transition-colors shrink-0">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                  </svg>
-                </button>
-              )}
-            </div>
+                )
+              }
+            />
           )
         })}
-      </div>
-      <p className="text-xs text-muted mt-2 text-center">Overrides are used instead of TeeSheet HCP when the group starts.</p>
+        <div className="flex justify-center" style={{margin:"10px"}}>
+          <Chip color={colorMainBlue}
+            label={"Overrides are used for this round only"}
+          />
+        </div>
+      </List>
     </div>
   )
 }
@@ -109,7 +120,6 @@ export function RoundDetailPage() {
   const { currentUser, userProfile } = useAuth();
   const { round, loading: roundLoading } = useRound(roundId!);
   const { groups, loading: groupsLoading } = useGroups(roundId!, round?.date);
-  const { sideBets } = useSideBets(roundId!);
   const [joining, setJoining] = useState(false);
   const [joinPickerOpen, setJoinPickerOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -119,6 +129,8 @@ export function RoundDetailPage() {
   const [savingTeams, setSavingTeams] = useState(false);
   const [confirmForceComplete, setConfirmForceComplete] = useState(false);
   const [forcingComplete, setForcingComplete] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [memberProfiles, setMemberProfiles] = useState<
     Record<string, UserProfile>
   >({});
@@ -320,6 +332,20 @@ export function RoundDetailPage() {
     }
   }
 
+  async function handleReset() {
+    if (!round) return;
+    setResetting(true);
+    setError("");
+    try {
+      await roundService.resetRound(round.roundId);
+      setConfirmReset(false);
+    } catch {
+      setError("Failed to reset round.");
+    } finally {
+      setResetting(false);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-4">
       {/* Back to event */}
@@ -405,18 +431,9 @@ export function RoundDetailPage() {
             </div>
           )}
           <div className="flex gap-3">
-            <div className="flex-1">
-              <Button rounded onClick={() => navigate(`/rounds/${round.roundId}/summary?from=round`)} style={{ marginBottom: 0 }}>
-                Scores
-              </Button>
-            </div>
-            {round.scoringFormat !== "scramble" && (
-              <div className="flex-1">
-                <Button outline rounded onClick={() => navigate(`/rounds/${round.roundId}/side-bets`)} style={{ marginBottom: 0 }}>
-                  Side Bets
-                </Button>
-              </div>
-            )}
+            <Button rounded onClick={() => navigate(`/rounds/${round.roundId}/summary?from=round`)} style={{ marginBottom: 0 }}>
+              Scores
+            </Button>
           </div>
         </div>
       )}
@@ -430,91 +447,19 @@ export function RoundDetailPage() {
           </Button>
         )}
 
-      {/* Invited side bets — active round, non-scramble, current user invited */}
-      {round.status === "active" &&
-        round.scoringFormat !== "scramble" &&
-        (() => {
-          const invitedBets = sideBets.filter(
-            (b) => b.invitedIds.includes(uid) && b.status === "pending",
-          );
-          if (invitedBets.length === 0) return null;
-          return (
-            <div className="bg-card-bg rounded-xl border border-card-border overflow-hidden">
-              <div className="bg-blue-600 px-4 py-2.5 flex items-center justify-between gap-3">
-                <span className="text-sm font-bold text-white">
-                  Bet Invites ({invitedBets.length})
-                </span>
-                <span className="text-xs font-semibold text-white/70 animate-pulse">
-                  Action needed
-                </span>
-              </div>
-              <div className="flex flex-col divide-y divide-card-border">
-                {invitedBets.map((bet) => (
-                  <button
-                    key={bet.sideBetId}
-                    type="button"
-                    onClick={() =>
-                      navigate(
-                        `/rounds/${round.roundId}/side-bets/${bet.sideBetId}`,
-                      )
-                    }
-                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-blue-600/5 transition-colors"
-                  >
-                    <div className="flex flex-col gap-0.5 min-w-0">
-                      <span className="text-sm font-semibold text-blue-600">
-                        {bet.type === "NASSAU_GROSS"
-                          ? "Nassau (Gross)"
-                          : bet.type === "NASSAU_NET"
-                            ? "Nassau (Net)"
-                            : bet.type === "STROKE_GROSS"
-                              ? "Stroke (Gross)"
-                              : bet.type === "STROKE_NET"
-                                ? "Stroke (Net)"
-                                : bet.type === "MATCH_GROSS"
-                                  ? "Match (Gross)"
-                                  : "Match (Net)"}
-                      </span>
-                      <span className="text-xs text-muted">
-                        ${bet.wagerPerPerson.toFixed(2)} /{" "}
-                        {bet.type.startsWith("NASSAU") ? "segment" : "person"}
-                      </span>
-                    </div>
-                    <span className="text-xs font-semibold text-blue-600 shrink-0">
-                      Tap to respond →
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          );
-        })()}
-
       {/* Go to Scorecard — active round, user has a group */}
       {round.status === "active" &&
         userGroup &&
         (userGroup.status === "active" || userGroup.status === "pending") && (
-          <div className="flex gap-3">
-            <div className="flex-1">
-              <Button rounded onClick={() => navigate(`/rounds/${round.roundId}/groups/${userGroup.groupId}/scorecard`)} style={{ marginBottom: 0 }}>
-                Go to Scorecard
-              </Button>
-            </div>
-            {round.scoringFormat !== "scramble" && (
-              <div className="flex-1">
-                <Button outline rounded onClick={() => navigate(`/rounds/${round.roundId}/side-bets`)} style={{ marginBottom: 0 }}>
-                  Side Bets
-                </Button>
-              </div>
-            )}
-          </div>
+          <Button rounded onClick={() => navigate(`/rounds/${round.roundId}/groups/${userGroup.groupId}/scorecard`)} style={{ marginBottom: 0 }}>
+            Go to Scorecard
+          </Button>
         )}
 
       {/* Groups */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-semibold text-muted uppercase tracking-wide">
-            Groups ({groups.length})
-          </h2>
+          <SectionLabel>Groups ({groups.length})</SectionLabel>        
           {!isParticipant && round.status === "pending" && !isFull && (
             <Button small rounded disabled={joining} onClick={() => {
               const hasSpace = groups.some((g) => g.golferIds.length + (g.guestNames?.length ?? 0) < 4);
@@ -617,6 +562,28 @@ export function RoundDetailPage() {
 
       {(canManage || isAdmin) && (
         <>
+          <Button
+            outline
+            rounded
+            onClick={() => setConfirmReset(true)}
+            style={{ marginBottom: 0 }}
+          >
+            Reset Round
+          </Button>
+          <Dialog
+            opened={confirmReset}
+            onBackdropClick={() => setConfirmReset(false)}
+            title="Reset Round"
+            content="This will delete all scores and trash talk messages, and reset the round to pending. This cannot be undone."
+            buttons={
+              <>
+                <DialogButton onClick={() => setConfirmReset(false)}>Cancel</DialogButton>
+                <DialogButton onClick={handleReset} strong colors={{ textIos: colorMainRed }}>
+                  {resetting ? "…" : "Reset"}
+                </DialogButton>
+              </>
+            }
+          />
           <Button
             rounded
             onClick={() => setConfirmDelete(true)}

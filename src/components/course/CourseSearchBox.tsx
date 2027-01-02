@@ -30,8 +30,8 @@ export function CourseSearchBox({ onSelect }: Props) {
         const courses = await golfCourseApiService.search(value.trim())
         setResults(courses)
         setSearched(true)
-      } catch {
-        setError('Search failed. Check your connection and try again.')
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Search failed. Check your connection and try again.')
       } finally {
         setLoading(false)
       }
@@ -42,7 +42,6 @@ export function CourseSearchBox({ onSelect }: Props) {
     <div className="flex flex-col gap-2">
       <div className="relative">
         <Input
-          label="Search for a course"
           value={query}
           onChange={(e) => handleChange(e.target.value)}
           placeholder="e.g. Pebble Beach, Augusta..."
@@ -61,15 +60,15 @@ export function CourseSearchBox({ onSelect }: Props) {
       )}
 
       {results.length > 0 && (
-        <div className="flex flex-col gap-1 max-h-64 overflow-y-auto rounded-xl border border-card-border">
+        <div className="flex flex-col gap-1 max-h-64 overflow-y-auto rounded-xl border border-white/10">
           {results.map((course) => (
             <button
               key={course.id}
               onClick={() => { onSelect(course); setResults([]); setQuery('') }}
-              className="text-left px-4 py-3 hover:bg-card-bg transition-colors border-b border-card-border last:border-0"
+              className="text-left px-4 py-3 hover:bg-white/5 transition-colors border-b border-white/10 last:border-0"
             >
-              <p className="font-medium text-brand text-sm">{displayCourseName(course)}</p>
-              <p className="text-xs text-muted">
+              <p className="font-medium text-white text-sm">{displayCourseName(course)}</p>
+              <p className="text-xs text-white/50">
                 {[course.location.city, course.location.state, course.location.country]
                   .filter(Boolean)
                   .join(', ')}
